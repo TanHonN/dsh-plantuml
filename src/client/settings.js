@@ -8,6 +8,14 @@ const defaultAppearance = {
   theme: 'default', drawing: 'standard', background: '', textColor: '', arrowColor: '', font: '', fontSize: '',
 };
 
+function effectivePromptText({ config, defaultPrompt }) {
+  return config.promptText?.trim() ? config.promptText : (defaultPrompt ?? '');
+}
+
+function draftFromStatus(status) {
+  return { ...status.config, promptText: effectivePromptText(status) };
+}
+
 export function createSettings(useText, refresh) {
   function StylePreview({ payload, pauseReason, reload }) {
     const t = useText();
@@ -82,6 +90,25 @@ export function createSettings(useText, refresh) {
       note(t('styleScope')));
   }
 
+  function PromptSettings({ available, enabled, text, disabled, inputId, update }) {
+    const t = useText();
+    const textId = `${inputId}-prompt`;
+    const hintId = `${textId}-hint`;
+    return h('section', { style: { display: 'grid', gap: 8, borderTop: `1px solid ${subtle}`, paddingTop: 12 } },
+      h('h4', { style: { margin: 0 } }, t('chatPrompt')),
+      available ? h(React.Fragment, null,
+        h('label', { style: { display: 'flex', alignItems: 'flex-start', gap: 6 } },
+          h('input', { type: 'checkbox', checked: enabled, disabled, 'aria-describedby': hintId,
+            onChange: event => update('promptEnabled', event.target.checked),
+          }), t('promptEnabled')),
+        h('label', { htmlFor: textId, style: { display: 'grid', gap: 4, minWidth: 0 } }, t('promptText'),
+          h('textarea', { id: textId, value: text, rows: 5, disabled: disabled || !enabled,
+            style: { ...fieldStyle, resize: 'vertical' }, 'aria-describedby': hintId,
+            onChange: event => update('promptText', event.target.value),
+          })),
+        h('div', { id: hintId }, note(t('promptHint')))) : note(t('promptUnavailable')));
+  }
+
   function Settings() {
     const t = useText();
     const inputId = useId();
@@ -93,7 +120,7 @@ export function createSettings(useText, refresh) {
     const pending = useRef(null);
     function applyStatus(next) {
       setStatus(next);
-      setDraft(next.config);
+      setDraft(draftFromStatus(next));
     }
     useEffect(() => {
       const controller = new AbortController();
@@ -122,9 +149,21 @@ export function createSettings(useText, refresh) {
     const sidebarAutoRender = draft.mode === 'server' && Boolean(draft.serverUrl?.trim())
       && draft.sidebarAutoServerUrl === draft.serverUrl;
     const consentDirty = (draft.sidebarAutoServerUrl ?? '') !== (status.config.sidebarAutoServerUrl ?? '');
-    const dirty = backendDirty || styleDirty || consentDirty;
-    const pauseReason = operation === 'save' ? 'saving' : operation === 'loading' ? 'loading' : backendDirty ? 'previewPaused' : null;
-    const payload = pauseReason ? null : JSON.stringify({ action: 'preview', previous: status.config, appearance });
+    const renderDirty = backendDirty || styleDirty || consentDirty;
+    const promptAvailable = typeof status.defaultPrompt === 'string';
+    const { promptEnabled, promptText, ...renderDraft } = draft;
+    // The textarea shows the effective default; only persist fields the user edits.
+    const promptChanges = {};
+    if (promptAvailable && promptEnabled !== status.config.promptEnabled) promptChanges.promptEnabled = promptEnabled;
+    if (promptAvailable && promptText !== effectivePromptText(status)) promptChanges.promptText = promptText;
+    const dirty = renderDirty || Object.keys(promptChanges).length > 0;
+    const pauseReason = operation === 'save' && renderDirty ? 'saving'
+      : operation === 'loading' ? 'loading' : backendDirty ? 'previewPaused' : null;
+    const previousRender = {
+      mode: status.config.mode, jarPath: status.config.jarPath, serverUrl: status.config.serverUrl,
+      sidebarAutoServerUrl: status.config.sidebarAutoServerUrl, appearance: status.config.appearance,
+    };
+    const payload = pauseReason ? null : JSON.stringify({ action: 'preview', previous: previousRender, appearance });
     async function save() {
       if (pending.current) return;
       const controller = new AbortController();
@@ -132,10 +171,11 @@ export function createSettings(useText, refresh) {
       setMessage(null);
       setOperation('save');
       try {
-        const next = await request({ action: 'save', config: draft, previous: status.config }, controller.signal);
+        const config = { ...(renderDirty ? renderDraft : previousRender), ...promptChanges };
+        const next = await request({ action: 'save', config, previous: status.config }, controller.signal);
         if (controller.signal.aborted) return;
         applyStatus(next);
-        refresh();
+        if (renderDirty) refresh();
         setMessage({ text: 'saved' });
       } catch (error) {
         if (!controller.signal.aborted) setMessage({ text: error.message, error: true });
@@ -160,7 +200,7 @@ export function createSettings(useText, refresh) {
       setMessage(null);
     }
     function discard() {
-      setDraft(status.config);
+      setDraft(draftFromStatus(status));
       setMessage(null);
     }
     const disabled = busy || !status.writable;
@@ -192,11 +232,18 @@ export function createSettings(useText, refresh) {
     !backendDirty && status.executable && note(t('command', { path: status.executable })),
     !status.writable && note(t('read_only')),
     h(StyleSettings, { appearance, disabled, update: updateStyle, reset: resetStyle, canReset, payload, pauseReason, reload }),
+    h(PromptSettings, {
+      available: promptAvailable, enabled: draft.promptEnabled, text: draft.promptText, disabled, inputId, update,
+    }),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
       button(t('save'), { type: 'submit', disabled: disabled || !dirty }),
-      button(t('discard'), { disabled: disabled || !dirty, onClick: discard }),
+      button(t('cancel'), { disabled: disabled || !dirty, onClick: discard }),
+      promptAvailable && button(t('restorePrompt'), {
+        disabled: disabled || !draft.promptEnabled || draft.promptText === status.defaultPrompt,
+        onClick: () => update('promptText', status.defaultPrompt),
+      }),
       message?.text === 'conflict' && button(t('reload'), { onClick: reload, disabled: busy })),
-    message && note(t(message.text), message.error));
+    operation === 'save' ? note(t('saving')) : message && note(t(message.text), message.error));
   }
 
   return Settings;

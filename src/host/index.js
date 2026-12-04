@@ -5,7 +5,13 @@ import {
 } from './renderer.js';
 
 export const inject = ['connection', 'webServer'];
+
+const DEFAULT_PROMPT = 'The dsh-plantuml plugin previews PlantUML code blocks in the current chat. '
+  + 'When the user asks to show a PlantUML diagram in chat, put the diagram source directly in your reply in a Markdown code block labeled `plantuml`.';
+
 export const Config = Schema.object({
+  promptEnabled: Schema.boolean().default(true).volatile(),
+  promptText: Schema.string().default('').volatile(),
   mode: Schema.union(['auto', 'jar', 'server']).default('auto').volatile(),
   jarPath: Schema.string().default('').volatile(),
   serverUrl: Schema.string().default('').volatile(),
@@ -67,10 +73,24 @@ function savedFields(config) {
     mode: config.mode ?? 'auto', jarPath: config.jarPath ?? '', serverUrl: config.serverUrl ?? '',
     sidebarAutoServerUrl: config.sidebarAutoServerUrl ?? '',
     appearance: { ...DEFAULT_APPEARANCE, ...config.appearance },
+    promptEnabled: config.promptEnabled ?? true, promptText: config.promptText ?? '',
   };
 }
 
-function validateDraft(draft) {
+function validatePrompt(draft) {
+  const config = {};
+  if (Object.hasOwn(draft, 'promptEnabled')) {
+    if (typeof draft.promptEnabled !== 'boolean') throw new RenderError('bad_prompt');
+    config.promptEnabled = draft.promptEnabled;
+  }
+  if (Object.hasOwn(draft, 'promptText')) {
+    if (typeof draft.promptText !== 'string') throw new RenderError('bad_prompt');
+    config.promptText = !draft.promptText.trim() || draft.promptText === DEFAULT_PROMPT ? '' : draft.promptText;
+  }
+  return config;
+}
+
+function validateRenderDraft(draft) {
   if (!draft || !['auto', 'jar', 'server'].includes(draft.mode)) throw new RenderError('bad_config');
   const config = { mode: draft.mode, appearance: normalizeAppearance(draft.appearance) };
   if (draft.mode === 'jar') {
@@ -88,19 +108,40 @@ function validateDraft(draft) {
   return config;
 }
 
-function sameSettings(a, b) {
+function sameRenderSettings(a, b) {
   if (a.mode !== b.mode || a.jarPath !== b.jarPath || a.serverUrl !== b.serverUrl
     || a.sidebarAutoServerUrl !== (b.sidebarAutoServerUrl ?? '')) return false;
   return Object.keys(DEFAULT_APPEARANCE).every(key => a.appearance[key] === (b.appearance?.[key] ?? DEFAULT_APPEARANCE[key]));
 }
 
-async function status(config, writable) {
-  const current = savedFields(config);
+function sameSettings(a, b) {
+  return sameRenderSettings(a, b)
+    && a.promptEnabled === (b.promptEnabled ?? true) && a.promptText === (b.promptText ?? '');
+}
+
+function prepareSettingsEdit(saved, draft) {
+  // Users can adjust the prompt even if their saved renderer cannot be used.
+  const render = sameRenderSettings(saved, draft ?? {}) ? null : validateRenderDraft(draft);
+  const prompt = validatePrompt(draft);
+  return current => {
+    const updated = { ...current, ...prompt };
+    if (render) {
+      delete updated.jarPath;
+      delete updated.serverUrl;
+      delete updated.sidebarAutoServerUrl;
+      Object.assign(updated, render);
+    }
+    return updated;
+  };
+}
+
+async function status(config, writable, defaultPrompt) {
+  const current = { config: savedFields(config), writable, defaultPrompt };
   try {
     const selected = await backendFor(config);
-    return { config: current, executable: selected.executable, writable };
+    return { ...current, executable: selected.executable };
   } catch (error) {
-    return { config: current, problem: error instanceof RenderError ? error.code : 'render_failed', writable };
+    return { ...current, problem: error instanceof RenderError ? error.code : 'render_failed' };
   }
 }
 
@@ -108,12 +149,31 @@ export function apply(ctx, config) {
   const entry = ctx.fiber.entry;
   const editor = ctx.get('configEditor');
   const writable = Boolean(entry && editor);
+  let defaultPrompt = null;
+  // A Host without the prompt service can still render diagrams and save rendering settings.
+  ctx.inject(['systemPrompt'], scope => {
+    if (typeof scope.systemPrompt.section !== 'function') return;
+    scope.systemPrompt.section({
+      name: 'dsh-plantuml:chat-diagrams',
+      order: 1000,
+      interpolate: false,
+      text: () => {
+        if (!config.promptEnabled.get()) return '';
+        const custom = config.promptText.get();
+        return custom.trim() ? custom : DEFAULT_PROMPT;
+      },
+    });
+    defaultPrompt = DEFAULT_PROMPT;
+    return () => { defaultPrompt = null; };
+  });
   const read = () => ({
     mode: config.mode.get(),
     jarPath: config.jarPath.get(),
     serverUrl: config.serverUrl.get(),
     sidebarAutoServerUrl: config.sidebarAutoServerUrl.get(),
     appearance: config.appearance.get(),
+    promptEnabled: config.promptEnabled.get(),
+    promptText: config.promptText.get(),
   });
   ctx.effect(() => {
     const lifetime = new AbortController();
@@ -133,7 +193,7 @@ export function apply(ctx, config) {
         res.once('close', onClose);
         const signal = AbortSignal.any([disconnect.signal, lifetime.signal, admission.peer.signal]);
         try {
-          if (req.method === 'GET') return send(res, 200, await status(read(), writable));
+          if (req.method === 'GET') return send(res, 200, await status(read(), writable, defaultPrompt));
           if (req.method !== 'POST') {
             res.setHeader('allow', 'GET, POST');
             return send(res, 405, { error: 'method' });
@@ -141,23 +201,18 @@ export function apply(ctx, config) {
           const body = await readRequest(req);
           if (body.action === 'save') {
             if (!writable) throw new RenderError('read_only', 403);
-            if (saving || !sameSettings(savedFields(read()), body.previous ?? {})) throw new RenderError('conflict', 409);
-            const next = validateDraft(body.config);
+            const saved = savedFields(read());
+            if (saving || !sameSettings(saved, body.previous ?? {})) throw new RenderError('conflict', 409);
+            const edit = prepareSettingsEdit(saved, body.config);
             saving = true;
             try {
-              await editor.edit(entry, current => {
-                const updated = { ...current, mode: next.mode };
-                delete updated.jarPath;
-                delete updated.serverUrl;
-                delete updated.sidebarAutoServerUrl;
-                return Object.assign(updated, next);
-              });
+              await editor.edit(entry, edit);
             } catch {
               throw new RenderError('save_failed', 409);
             } finally {
               saving = false;
             }
-            return send(res, 200, await status(read(), writable));
+            return send(res, 200, await status(read(), writable, defaultPrompt));
           }
           const automaticSidebar = body.action === 'render-sidebar-auto';
           const sidebar = automaticSidebar || body.action === 'render-sidebar';
@@ -175,7 +230,7 @@ export function apply(ctx, config) {
               throw new RenderError('sidebar_backend_changed', 409);
             }
           }
-          if (sample && !sameSettings(savedFields(current), body.previous ?? {})) {
+          if (sample && !sameRenderSettings(savedFields(current), body.previous ?? {})) {
             throw new RenderError('conflict', 409);
           }
           // A draft can change the sample's appearance; the renderer always uses the saved backend.

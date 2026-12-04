@@ -320,12 +320,19 @@ window.__ModuleLoader__.load({
       sidebarSend: "Send to server and render",
       sidebarSendHint: "Rendering sends this block\u2019s current source to {url}.",
       sidebar_backend_changed: "The rendering backend has changed. Reload the saved settings before rendering.",
+      chatPrompt: "Diagram guidance for agents",
+      promptEnabled: "Tell the agent that PlantUML code blocks in replies can render as diagrams",
+      promptText: "System prompt",
+      promptHint: "When enabled and saved, the default prompt guides the agent to reply with a code block labeled plantuml when asked to show a PlantUML diagram. You can customize the system prompt or leave it blank to use the default.",
+      restorePrompt: "Restore default prompt",
+      promptUnavailable: "This DSH Host does not provide chat prompt injection.",
+      bad_prompt: "Use plain text for the prompt and a checkbox value to enable or disable it.",
       command: "Detected executable: {path}",
       save: "Save",
       saved: "Settings saved.",
       loading: "Loading rendering settings\u2026",
       restore: "Restore style defaults",
-      discard: "Discard changes",
+      cancel: "Cancel",
       style: "Rendering style",
       theme: "Theme",
       default: "PlantUML default",
@@ -425,12 +432,19 @@ window.__ModuleLoader__.load({
       sidebarSend: "\u53D1\u9001\u5230\u670D\u52A1\u7AEF\u5E76\u6E32\u67D3",
       sidebarSendHint: "\u6E32\u67D3\u4F1A\u628A\u6B64\u4EE3\u7801\u5757\u5F53\u524D\u7684\u6E90\u7801\u53D1\u9001\u5230 {url}\u3002",
       sidebar_backend_changed: "\u6E32\u67D3\u540E\u7AEF\u5DF2\u66F4\u6539\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D\u5DF2\u4FDD\u5B58\u7684\u8BBE\u7F6E\u540E\u518D\u6E32\u67D3\u3002",
+      chatPrompt: "\u667A\u80FD\u4F53\u7ED8\u56FE\u63D0\u793A",
+      promptEnabled: "\u544A\u8BC9\u667A\u80FD\u4F53\uFF0C\u56DE\u590D\u4E2D\u7684 PlantUML \u4EE3\u7801\u5757\u53EF\u4EE5\u6E32\u67D3\u6210\u56FE",
+      promptText: "\u7CFB\u7EDF\u63D0\u793A\u8BCD",
+      promptHint: "\u5F00\u542F\u5E76\u4FDD\u5B58\u540E\uFF0C\u9ED8\u8BA4\u63D0\u793A\u8BCD\u4F1A\u5F15\u5BFC\u667A\u80FD\u4F53\u5728\u9700\u8981\u5C55\u793A PlantUML \u56FE\u65F6\uFF0C\u76F4\u63A5\u5728\u56DE\u590D\u4E2D\u8F93\u51FA\u6807\u8BB0\u4E3A plantuml \u7684\u4EE3\u7801\u5757\u3002\u4F60\u53EF\u4EE5\u81EA\u5B9A\u4E49\u8FD9\u6BB5\u7CFB\u7EDF\u63D0\u793A\u8BCD\uFF0C\u7559\u7A7A\u5219\u4F7F\u7528\u9ED8\u8BA4\u5185\u5BB9\u3002",
+      restorePrompt: "\u6062\u590D\u9ED8\u8BA4\u63D0\u793A\u8BCD",
+      promptUnavailable: "\u5F53\u524D DSH Host \u4E0D\u652F\u6301\u6CE8\u5165\u4F1A\u8BDD\u63D0\u793A\u8BCD\u3002",
+      bad_prompt: "\u63D0\u793A\u8BCD\u5E94\u4E3A\u6587\u672C\uFF0C\u6CE8\u5165\u5F00\u5173\u5E94\u4E3A\u5E03\u5C14\u503C\u3002",
       command: "\u5DF2\u68C0\u6D4B\u5230\u53EF\u6267\u884C\u6587\u4EF6\uFF1A{path}",
       save: "\u4FDD\u5B58",
       saved: "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002",
       loading: "\u6B63\u5728\u8BFB\u53D6\u6E32\u67D3\u8BBE\u7F6E\u2026",
       restore: "\u6062\u590D\u9ED8\u8BA4\u6837\u5F0F",
-      discard: "\u653E\u5F03\u4FEE\u6539",
+      cancel: "\u53D6\u6D88",
       style: "\u6E32\u67D3\u6837\u5F0F",
       theme: "\u914D\u8272\u4E3B\u9898",
       default: "PlantUML \u9ED8\u8BA4",
@@ -1324,6 +1338,12 @@ window.__ModuleLoader__.load({
       font: "",
       fontSize: ""
     };
+    function effectivePromptText({ config, defaultPrompt }) {
+      return config.promptText?.trim() ? config.promptText : defaultPrompt ?? "";
+    }
+    function draftFromStatus(status) {
+      return { ...status.config, promptText: effectivePromptText(status) };
+    }
     function createSettings(useText, refresh) {
       function StylePreview({ payload, pauseReason, reload }) {
         const t = useText();
@@ -1444,6 +1464,47 @@ window.__ModuleLoader__.load({
           note(t("styleScope"))
         );
       }
+      function PromptSettings({ available, enabled, text: text4, disabled, inputId, update }) {
+        const t = useText();
+        const textId = `${inputId}-prompt`;
+        const hintId = `${textId}-hint`;
+        return h(
+          "section",
+          { style: { display: "grid", gap: 8, borderTop: `1px solid ${subtle}`, paddingTop: 12 } },
+          h("h4", { style: { margin: 0 } }, t("chatPrompt")),
+          available ? h(
+            React.Fragment,
+            null,
+            h(
+              "label",
+              { style: { display: "flex", alignItems: "flex-start", gap: 6 } },
+              h("input", {
+                type: "checkbox",
+                checked: enabled,
+                disabled,
+                "aria-describedby": hintId,
+                onChange: (event) => update("promptEnabled", event.target.checked)
+              }),
+              t("promptEnabled")
+            ),
+            h(
+              "label",
+              { htmlFor: textId, style: { display: "grid", gap: 4, minWidth: 0 } },
+              t("promptText"),
+              h("textarea", {
+                id: textId,
+                value: text4,
+                rows: 5,
+                disabled: disabled || !enabled,
+                style: { ...fieldStyle, resize: "vertical" },
+                "aria-describedby": hintId,
+                onChange: (event) => update("promptText", event.target.value)
+              })
+            ),
+            h("div", { id: hintId }, note(t("promptHint")))
+          ) : note(t("promptUnavailable"))
+        );
+      }
       function Settings() {
         const t = useText();
         const inputId = useId3();
@@ -1455,7 +1516,7 @@ window.__ModuleLoader__.load({
         const pending = useRef3(null);
         function applyStatus(next) {
           setStatus(next);
-          setDraft(next.config);
+          setDraft(draftFromStatus(next));
         }
         useEffect3(() => {
           const controller = new AbortController();
@@ -1488,9 +1549,22 @@ window.__ModuleLoader__.load({
         const canReset = Object.keys(defaultAppearance).some((field) => appearance[field] !== defaultAppearance[field]);
         const sidebarAutoRender = draft.mode === "server" && Boolean(draft.serverUrl?.trim()) && draft.sidebarAutoServerUrl === draft.serverUrl;
         const consentDirty = (draft.sidebarAutoServerUrl ?? "") !== (status.config.sidebarAutoServerUrl ?? "");
-        const dirty = backendDirty || styleDirty || consentDirty;
-        const pauseReason = operation === "save" ? "saving" : operation === "loading" ? "loading" : backendDirty ? "previewPaused" : null;
-        const payload = pauseReason ? null : JSON.stringify({ action: "preview", previous: status.config, appearance });
+        const renderDirty = backendDirty || styleDirty || consentDirty;
+        const promptAvailable = typeof status.defaultPrompt === "string";
+        const { promptEnabled, promptText, ...renderDraft } = draft;
+        const promptChanges = {};
+        if (promptAvailable && promptEnabled !== status.config.promptEnabled) promptChanges.promptEnabled = promptEnabled;
+        if (promptAvailable && promptText !== effectivePromptText(status)) promptChanges.promptText = promptText;
+        const dirty = renderDirty || Object.keys(promptChanges).length > 0;
+        const pauseReason = operation === "save" && renderDirty ? "saving" : operation === "loading" ? "loading" : backendDirty ? "previewPaused" : null;
+        const previousRender = {
+          mode: status.config.mode,
+          jarPath: status.config.jarPath,
+          serverUrl: status.config.serverUrl,
+          sidebarAutoServerUrl: status.config.sidebarAutoServerUrl,
+          appearance: status.config.appearance
+        };
+        const payload = pauseReason ? null : JSON.stringify({ action: "preview", previous: previousRender, appearance });
         async function save() {
           if (pending.current) return;
           const controller = new AbortController();
@@ -1498,10 +1572,11 @@ window.__ModuleLoader__.load({
           setMessage(null);
           setOperation("save");
           try {
-            const next = await request({ action: "save", config: draft, previous: status.config }, controller.signal);
+            const config = { ...renderDirty ? renderDraft : previousRender, ...promptChanges };
+            const next = await request({ action: "save", config, previous: status.config }, controller.signal);
             if (controller.signal.aborted) return;
             applyStatus(next);
-            refresh();
+            if (renderDirty) refresh();
             setMessage({ text: "saved" });
           } catch (error) {
             if (!controller.signal.aborted) setMessage({ text: error.message, error: true });
@@ -1527,7 +1602,7 @@ window.__ModuleLoader__.load({
           setMessage(null);
         }
         function discard() {
-          setDraft(status.config);
+          setDraft(draftFromStatus(status));
           setMessage(null);
         }
         const disabled = busy || !status.writable;
@@ -1596,14 +1671,26 @@ window.__ModuleLoader__.load({
           !backendDirty && status.executable && note(t("command", { path: status.executable })),
           !status.writable && note(t("read_only")),
           h(StyleSettings, { appearance, disabled, update: updateStyle, reset: resetStyle, canReset, payload, pauseReason, reload }),
+          h(PromptSettings, {
+            available: promptAvailable,
+            enabled: draft.promptEnabled,
+            text: draft.promptText,
+            disabled,
+            inputId,
+            update
+          }),
           h(
             "div",
             { style: { display: "flex", flexWrap: "wrap", gap: 8 } },
             button(t("save"), { type: "submit", disabled: disabled || !dirty }),
-            button(t("discard"), { disabled: disabled || !dirty, onClick: discard }),
+            button(t("cancel"), { disabled: disabled || !dirty, onClick: discard }),
+            promptAvailable && button(t("restorePrompt"), {
+              disabled: disabled || !draft.promptEnabled || draft.promptText === status.defaultPrompt,
+              onClick: () => update("promptText", status.defaultPrompt)
+            }),
             message?.text === "conflict" && button(t("reload"), { onClick: reload, disabled: busy })
           ),
-          message && note(t(message.text), message.error)
+          operation === "save" ? note(t("saving")) : message && note(t(message.text), message.error)
         );
       }
       return Settings;
