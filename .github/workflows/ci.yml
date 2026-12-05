@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check, render, and verify package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.x'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies from the lockfile
+        run: npm ci
+
+      - name: Set up the pinned PlantUML renderer
+        env:
+          PLANTUML_VERSION: '1.2026.10'
+          PLANTUML_SHA256: '71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e'
+        run: |
+          renderer_dir="$RUNNER_TEMP/plantuml"
+          mkdir -p "$renderer_dir"
+          jar="$renderer_dir/plantuml.jar"
+          url="https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION}.jar"
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 10 --max-time 120 "$url" --output "$jar"
+          printf '%s  %s\n' "$PLANTUML_SHA256" "$jar" | sha256sum --check
+          printf '%s\n' '#!/bin/sh' 'exec java -Djava.awt.headless=true -jar "$DSH_PLANTUML_TEST_JAR" "$@"' > "$renderer_dir/plantuml"
+          chmod +x "$renderer_dir/plantuml"
+          printf 'DSH_PLANTUML_TEST_JAR=%s\n' "$jar" >> "$GITHUB_ENV"
+          printf '%s\n' "$renderer_dir" >> "$GITHUB_PATH"
+
+      - name: Run checks and real rendering tests
+        env:
+          DSH_PLANTUML_REQUIRE_RENDERERS: '1'
+        run: npm run check
+
+      - name: Build and verify the installable package
+        run: |
+          npm run pack:local
+          node scripts/check-package.js

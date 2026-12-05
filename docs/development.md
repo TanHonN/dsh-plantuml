@@ -15,8 +15,18 @@
 
 要运行真实 JAR 测试，可将 `DSH_PLANTUML_TEST_JAR` 设为本机 PlantUML JAR 的绝对路径后执行 `npm run check`。
 
+## 持续集成
+
+[CI 工作流](../.github/workflows/ci.yml)在面向 `main` 的 PR 和推送到 `main` 时，于 Ubuntu 24.04 使用 Node.js 22 和 `npm ci` 安装依赖。它先运行 `npm run check`，防止打包重建客户端时掩盖未提交的构建产物，再打包并通过 `node scripts/check-package.js` 隔离安装，验证包名、版本、Cordis 配置、Host 与 Web Client 入口和资源。
+
+CI 使用固定版本并校验 SHA-256 的 PlantUML JAR，通过 Java 21 分别验证 CLI 与 JAR；缺少任一渲染依赖会让检查失败。PlantUML Server 模式使用本地测试服务，不依赖公网 PlantUML 服务。CI 只验证，不上传试装包或发布。
+
 ## 打包
 
 在仓库根目录运行 `npm run pack:local`。命令会先构建客户端，再生成 `dist/dsh-plantuml-<版本>.tgz`，覆盖同版本的本地安装包。
 
-发布到 npm 前，运行 `npm run check` 并检查安装包内容。使用有发布权限的 npm 账户运行 `npm publish ./dist/dsh-plantuml-<版本>.tgz --access public`，然后核对 npm 注册表的 `latest` 版本及安装包。
+本地验证最终安装包时，先运行 `npm run check`，再运行 `npm run pack:local` 和 `node scripts/check-package.js`。
+
+正式发布前保留真实 DSH 试装：在测试配置中用安装包的绝对路径添加插件，打开「插件 → dsh-plantuml → PlantUML 渲染」，保存所选方式并确认设置页样例能出图；再用 [README 示例](../README.md#安装和配置)确认会话和内建侧栏 Markdown 预览实际渲染。CI 的隔离安装不启动 DSH，不能替代此步骤。
+
+发布到 npm 时，使用有发布权限的 npm 账户运行 `npm publish ./dist/dsh-plantuml-<版本>.tgz --access public`，然后核对 npm 注册表的 `latest` 版本及安装包。

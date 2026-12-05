@@ -68,8 +68,12 @@ await test('the PlantUML server protocol prefers SVG, supports PNG-only endpoint
   }
 });
 
+const requireRenderers = process.env.DSH_PLANTUML_REQUIRE_RENDERERS === '1';
+
 await test('an installed plantuml CLI renders bare source as SVG, preserves Ditaa PNG, and rejects syntax errors', { timeout: 50_000 }, async t => {
-  if (!await findCommand('plantuml')) return t.skip('plantuml is unavailable on this Host');
+  const command = await findCommand('plantuml');
+  if (!command && !requireRenderers) return t.skip('plantuml is unavailable on this Host');
+  assert.ok(command, 'plantuml is required on PATH');
   const image = await renderDiagram({ mode: 'auto' }, 'Alice -> Bob: 你好');
   assert.equal(image.type, 'image/svg+xml');
   assert.match(image.bytes.toString('utf8'), /<svg\b[\s\S]*<\/svg>/);
@@ -100,7 +104,8 @@ await test('an installed plantuml CLI renders bare source as SVG, preserves Dita
 
 await test('an explicitly supplied PlantUML JAR renders and reports error lines in bare source', { timeout: 20_000 }, async t => {
   const jarPath = process.env.DSH_PLANTUML_TEST_JAR;
-  if (!jarPath) return t.skip('DSH_PLANTUML_TEST_JAR is unset');
+  if (!jarPath && !requireRenderers) return t.skip('DSH_PLANTUML_TEST_JAR is unset');
+  assert.ok(jarPath, 'DSH_PLANTUML_TEST_JAR is required');
   const config = { mode: 'jar', jarPath };
   const image = await renderDiagram(config, SAMPLE);
   assert.equal(image.type, 'image/svg+xml');
