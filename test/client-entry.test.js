@@ -8,14 +8,16 @@ const SETTINGS = 'plugins.bundle.config';
 const DOCUMENT_ACTION = 'sidebar.right.tab.document.action';
 const MARKDOWN_VIEWER = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/markdown';
 
+const PACKAGE_NAME = '@tanhonn/dsh-plantuml';
+
 test('the published Client registers conversation fences, the Markdown action, and settings in DSH', async () => {
-  const code = await readFile(new URL(import.meta.resolve('dsh-plantuml/client')), 'utf8');
+  const code = await readFile(new URL(import.meta.resolve(`${PACKAGE_NAME}/client`)), 'utf8');
   let entry;
   runInNewContext(code, {
     window: { __ModuleLoader__: { load(value) { entry = value; } } },
     document: { createElement: () => ({}) },
   });
-  assert.equal(entry.id, 'dsh-plantuml');
+  assert.equal(entry.id, PACKAGE_NAME);
   const imports = [];
   const plugin = entry.factory(name => {
     imports.push(name);
@@ -57,7 +59,7 @@ test('the published Client registers conversation fences, the Markdown action, a
     [FENCE, 'dsh-plantuml/fence', 'plantuml'],
     [FENCE, 'dsh-plantuml/fence', 'puml'],
     [DOCUMENT_ACTION, 'dsh-plantuml/sidebar', MARKDOWN_VIEWER],
-    [SETTINGS, undefined, 'dsh-plantuml'],
+    [SETTINGS, undefined, PACKAGE_NAME],
   ]);
   assert.equal(typeof registrations[0].component, 'function');
   assert.equal(registrations[0].component, registrations[1].component);

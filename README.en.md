@@ -8,9 +8,11 @@ Preview `plantuml` and `puml` code blocks in DeepSeek Harness web and desktop co
 
 The supported DeepSeek Harness version range is `>=0.2.0 <0.3.0-0`. Conversation rendering and the built-in sidebar Markdown preview were tested on `0.2.2-rc.5`. Other versions in the range are still unverified.
 
-1. In DSH, open **Plugins → Add plugin**. Enter the absolute path to the installation package or plugin directory in the package name or URL field.
+1. In DSH, open **Plugins → Add plugin** and enter `@tanhonn/dsh-plantuml` in the package name or URL field. You can also enter the absolute path to a local tarball or plugin directory.
 2. Open **Plugins → dsh-plantuml → PlantUML rendering**, select a rendering mode, and click **Save**.
 3. Check the sample diagram on the settings page to confirm that the selected renderer works.
+
+When switching from the legacy GitHub package, note your custom settings and uninstall the old package before adding the npm package. Do not enable both packages at the same time.
 
 | Rendering mode | Configuration |
 | --- | --- |

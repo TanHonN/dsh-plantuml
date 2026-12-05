@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { apply, Config } from 'dsh-plantuml';
+import { apply, Config } from '@tanhonn/dsh-plantuml';
 import { DEFAULT_APPEARANCE, encodeSource, SAMPLE } from '../src/host/renderer.js';
 
 const defaultPrompt = 'The dsh-plantuml plugin previews PlantUML code blocks in the current chat. '

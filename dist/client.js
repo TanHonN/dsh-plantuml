@@ -228,7 +228,7 @@
 // SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 window.__ModuleLoader__.load({
-  id: 'dsh-plantuml',
+  id: "@tanhonn/dsh-plantuml",
   factory(require) {
     const module = { exports: {} };
     var __create = Object.create;
@@ -238,8 +238,8 @@ window.__ModuleLoader__.load({
     var __getProtoOf = Object.getPrototypeOf;
     var __hasOwnProp = Object.prototype.hasOwnProperty;
     var __export = (target, all2) => {
-      for (var name in all2)
-        __defProp(target, name, { get: all2[name], enumerable: true });
+      for (var name2 in all2)
+        __defProp(target, name2, { get: all2[name2], enumerable: true });
     };
     var __copyProps = (to, from, except, desc) => {
       if (from && typeof from === "object" || typeof from === "function") {
@@ -266,6 +266,9 @@ window.__ModuleLoader__.load({
       inject: () => inject
     });
     module.exports = __toCommonJS(plugin_exports);
+
+    // package.json
+    var name = "@tanhonn/dsh-plantuml";
 
     // src/client/messages.js
     var en = {
@@ -4060,8 +4063,8 @@ window.__ModuleLoader__.load({
       function tagName(code2) {
         if (code2 === null || code2 === 47 || code2 === 62 || markdownLineEndingOrSpace(code2)) {
           const slash = code2 === 47;
-          const name = buffer.toLowerCase();
-          if (!slash && !closingTag && htmlRawNames.includes(name)) {
+          const name2 = buffer.toLowerCase();
+          if (!slash && !closingTag && htmlRawNames.includes(name2)) {
             marker = 1;
             return self.interrupt ? ok3(code2) : continuation(code2);
           }
@@ -4252,8 +4255,8 @@ window.__ModuleLoader__.load({
       }
       function continuationRawEndTag(code2) {
         if (code2 === 62) {
-          const name = buffer.toLowerCase();
-          if (htmlRawNames.includes(name)) {
+          const name2 = buffer.toLowerCase();
+          if (htmlRawNames.includes(name2)) {
             effects.consume(code2);
             return continuationClose;
           }
@@ -6877,7 +6880,7 @@ window.__ModuleLoader__.load({
           node2 && typeof node2 === "object" ? node2 : {}
         );
         if (typeof value.type === "string") {
-          const name = (
+          const name2 = (
             // `hast`
             typeof value.tagName === "string" ? value.tagName : (
               // `xast`
@@ -6885,7 +6888,7 @@ window.__ModuleLoader__.load({
             )
           );
           Object.defineProperty(visit, "name", {
-            value: "node (" + color(node2.type + (name ? "<" + name + ">" : "")) + ")"
+            value: "node (" + color(node2.type + (name2 ? "<" + name2 + ">" : "")) + ")"
           });
         }
         return visit;
@@ -9185,7 +9188,7 @@ window.__ModuleLoader__.load({
         id: `${NS}/sidebar`,
         key: MARKDOWN_VIEWER
       }, createMarkdownAction(Fence, revision))));
-      ctx.effect(() => ctx.slots.inject(SETTINGS, () => ctx.slots.register({ name: SETTINGS, key: NS }, Settings)));
+      ctx.effect(() => ctx.slots.inject(SETTINGS, () => ctx.slots.register({ name: SETTINGS, key: name }, Settings)));
     }
     return module.exports;
   },

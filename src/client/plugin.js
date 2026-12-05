@@ -1,3 +1,4 @@
+import { name as packageName } from '../../package.json';
 import { createFence } from './card.js';
 import { createDraftStore, FENCE } from './drafts.js';
 import { en, zh } from './messages.js';
@@ -48,5 +49,5 @@ export function apply(ctx) {
   ctx.effect(() => ctx.slots.inject(DOCUMENT_ACTION, () => ctx.slots.register({
     name: DOCUMENT_ACTION, id: `${NS}/sidebar`, key: MARKDOWN_VIEWER,
   }, createMarkdownAction(Fence, revision))));
-  ctx.effect(() => ctx.slots.inject(SETTINGS, () => ctx.slots.register({ name: SETTINGS, key: NS }, Settings)));
+  ctx.effect(() => ctx.slots.inject(SETTINGS, () => ctx.slots.register({ name: SETTINGS, key: packageName }, Settings)));
 }

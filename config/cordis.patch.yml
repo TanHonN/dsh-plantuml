@@ -1,4 +1,4 @@
 - insert:
     - id: ui-plantuml
-      name: dsh-plantuml
+      name: '@tanhonn/dsh-plantuml'
       config: {}

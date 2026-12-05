@@ -17,4 +17,6 @@
 
 ## 打包
 
-在仓库根目录运行 `npm run pack:local`。命令会先构建客户端，再生成 `dist/dsh-plantuml-<版本>.tgz`。验证新包后，清理 `dist/` 中过时的安装包。
+在仓库根目录运行 `npm run pack:local`。命令会先构建客户端，再生成 `dist/dsh-plantuml-<版本>.tgz`，覆盖同版本的本地安装包。
+
+发布到 npm 前，运行 `npm run check` 并检查安装包内容。使用有发布权限的 npm 账户运行 `npm publish ./dist/dsh-plantuml-<版本>.tgz --access public`，然后核对 npm 注册表的 `latest` 版本及安装包。
