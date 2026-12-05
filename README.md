@@ -1,5 +1,7 @@
 # dsh-plantuml
 
+简体中文 · [English](README.en.md)
+
 在 DeepSeek Harness 的 Web、桌面会话和内建侧栏 Markdown 文件预览中渲染 `plantuml` 和 `puml` 围栏。回答还在生成时，已写完的图可以提前显示。图形卡片提供「图形」「代码」「编辑」三个视图。
 
 ## 安装和配置
