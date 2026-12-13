@@ -282,7 +282,9 @@ window.__ModuleLoader__.load({
       draftHint: "This draft stays in the card. Copy or export it to keep it.",
       sessionDraftHint: "This draft stays in the conversation until the page is refreshed. Copy or export it to keep it.",
       copySource: "Copy source",
+      copyShort: "Copy",
       copied: "Source copied.",
+      copiedShort: "Copied",
       copyFailed: "Could not copy. You can select the text in Code or Edit.",
       diagnosticLine: "Line {line}",
       goToLine: "Go to line {line}",
@@ -291,6 +293,7 @@ window.__ModuleLoader__.load({
       copyDiagnostic: "Copy diagnostics",
       includeSource: "Include diagram source",
       diagnosticCopied: "Diagnostics copied.",
+      diagnosticCopiedShort: "Copied",
       diagnosticCopyFailed: "Could not copy. Select the diagnostic text to copy it manually.",
       export: "Export",
       exportSource: "Download .puml",
@@ -300,17 +303,23 @@ window.__ModuleLoader__.load({
       exportWait: "Image export requires a current preview.",
       pngOnly: "This renderer returned a PNG only.",
       exportFailed: "Could not export the diagram.",
-      exporting: "Preparing download\u2026",
+      exportingShort: "Exporting",
       zoomIn: "Zoom in",
       zoomOut: "Zoom out",
       fit: "Fit card",
       fitWindow: "Fit window",
       fullscreen: "Fullscreen",
       closeFullscreen: "Close fullscreen",
-      actualSize: "Actual size (100%)",
+      resetZoom: "Reset zoom to 100%",
+      fitShort: "Fit",
+      toolbar: "Diagram button display",
+      toolbarHint: "Use icons or text for diagram controls.",
+      icons: "Icons",
+      text: "Text",
       rendering: "Rendering PlantUML\u2026",
       title: "PlantUML rendering",
       mode: "Rendering mode",
+      modeHint: "Choose how PlantUML diagrams are rendered.",
       auto: "Auto-detect local command",
       jar: "Local JAR",
       server: "PlantUML server",
@@ -324,15 +333,18 @@ window.__ModuleLoader__.load({
       sidebarSendHint: "Rendering sends this block\u2019s current source to {url}.",
       sidebar_backend_changed: "The rendering backend has changed. Reload the saved settings before rendering.",
       chatPrompt: "Diagram guidance for agents",
-      promptEnabled: "Tell the agent that PlantUML code blocks in replies can render as diagrams",
+      promptEnabled: "Enable prompt",
       promptText: "System prompt",
-      promptHint: "When enabled and saved, the default prompt guides the agent to reply with a code block labeled plantuml when asked to show a PlantUML diagram. You can customize the system prompt or leave it blank to use the default.",
+      promptHint: "When enabled, agents are guided to use PlantUML code blocks for diagrams.",
+      promptTextHint: "Leave blank to use the default prompt; custom text replaces it.",
       restorePrompt: "Restore default prompt",
       promptUnavailable: "This DSH Host does not provide chat prompt injection.",
       bad_prompt: "Use plain text for the prompt and a checkbox value to enable or disable it.",
       command: "Detected executable: {path}",
       save: "Save",
       saved: "Settings saved.",
+      savingButton: "Saving\u2026",
+      savedButton: "Saved",
       loading: "Loading rendering settings\u2026",
       restore: "Restore style defaults",
       cancel: "Cancel",
@@ -356,10 +368,12 @@ window.__ModuleLoader__.load({
       updating: "Updating preview\u2026",
       lastPreview: "Showing the last successful preview.",
       previewPaused: "Save the rendering backend to preview the sample.",
+      previewSaving: "The sample preview pauses while settings are saved.",
       styleScope: "Save to apply these defaults to diagrams in conversations and the Markdown sidebar. Some diagram types (such as Ditaa) ignore them, and styles in the source can override them.",
       reload: "Reload saved settings",
       saving: "Saving settings\u2026",
       bad_appearance: "Use #RRGGBB colors, a font name of up to 48 characters, and a font size of 8\u201348.",
+      bad_toolbar_mode: "Choose icon or text buttons for the toolbar.",
       cli_missing: "The DSH Host could not find plantuml. Install it on the Host or select a different mode in Plugins \u2192 dsh-plantuml.",
       java_missing: "Java was not found on the DSH Host.",
       jar_path: "Enter a readable JAR at an absolute path on the DSH Host.",
@@ -394,7 +408,9 @@ window.__ModuleLoader__.load({
       draftHint: "\u8349\u7A3F\u4FDD\u7559\u5728\u5F53\u524D\u5361\u7247\u4E2D\uFF0C\u53EF\u901A\u8FC7\u590D\u5236\u6216\u5BFC\u51FA\u4FDD\u5B58\u3002",
       sessionDraftHint: "\u8349\u7A3F\u968F\u4F1A\u8BDD\u4FDD\u7559\u5230\u9875\u9762\u5237\u65B0\u524D\uFF0C\u53EF\u901A\u8FC7\u590D\u5236\u6216\u5BFC\u51FA\u4FDD\u5B58\u3002",
       copySource: "\u590D\u5236\u6E90\u7801",
+      copyShort: "\u590D\u5236",
       copied: "\u5DF2\u590D\u5236\u6E90\u7801\u3002",
+      copiedShort: "\u5DF2\u590D\u5236",
       copyFailed: "\u590D\u5236\u5931\u8D25\uFF0C\u53EF\u5728\u300C\u4EE3\u7801\u300D\u6216\u300C\u7F16\u8F91\u300D\u4E2D\u624B\u52A8\u9009\u53D6\u3002",
       diagnosticLine: "\u7B2C {line} \u884C",
       goToLine: "\u5B9A\u4F4D\u5230\u7B2C {line} \u884C",
@@ -403,6 +419,7 @@ window.__ModuleLoader__.load({
       copyDiagnostic: "\u590D\u5236\u8BCA\u65AD",
       includeSource: "\u9644\u4E0A\u56FE\u8868\u6E90\u7801",
       diagnosticCopied: "\u5DF2\u590D\u5236\u8BCA\u65AD\u3002",
+      diagnosticCopiedShort: "\u5DF2\u590D\u5236",
       diagnosticCopyFailed: "\u590D\u5236\u5931\u8D25\uFF0C\u53EF\u624B\u52A8\u9009\u53D6\u8BCA\u65AD\u6587\u5B57\u3002",
       export: "\u5BFC\u51FA",
       exportSource: "\u4E0B\u8F7D .puml",
@@ -412,17 +429,23 @@ window.__ModuleLoader__.load({
       exportWait: "\u5F53\u524D\u6E90\u7801\u6E32\u67D3\u6210\u529F\u540E\u53EF\u5BFC\u51FA\u56FE\u50CF\u3002",
       pngOnly: "\u5F53\u524D\u6E32\u67D3\u540E\u7AEF\u4EC5\u8FD4\u56DE PNG\u3002",
       exportFailed: "\u65E0\u6CD5\u5BFC\u51FA\u56FE\u8868\u3002",
-      exporting: "\u6B63\u5728\u51C6\u5907\u4E0B\u8F7D\u2026",
+      exportingShort: "\u5BFC\u51FA\u4E2D",
       zoomIn: "\u653E\u5927",
       zoomOut: "\u7F29\u5C0F",
       fit: "\u9002\u5E94\u5361\u7247",
       fitWindow: "\u9002\u5E94\u7A97\u53E3",
       fullscreen: "\u5168\u5C4F",
       closeFullscreen: "\u9000\u51FA\u5168\u5C4F",
-      actualSize: "\u539F\u59CB\u5927\u5C0F\uFF08100%\uFF09",
+      resetZoom: "\u91CD\u7F6E\u7F29\u653E\u81F3 100%",
+      fitShort: "\u9002\u5E94",
+      toolbar: "\u56FE\u5757\u6309\u94AE\u663E\u793A\u65B9\u5F0F",
+      toolbarHint: "\u56FE\u5757\u63A7\u4EF6\u53EF\u663E\u793A\u4E3A\u56FE\u6807\u6216\u6587\u5B57\u3002",
+      icons: "\u56FE\u6807",
+      text: "\u6587\u5B57",
       rendering: "\u6B63\u5728\u6E32\u67D3 PlantUML\u2026",
       title: "PlantUML \u6E32\u67D3",
       mode: "\u6E32\u67D3\u65B9\u5F0F",
+      modeHint: "\u9009\u62E9\u7528\u4E8E\u6E32\u67D3 PlantUML \u56FE\u8868\u7684\u65B9\u5F0F\u3002",
       auto: "\u81EA\u52A8\u68C0\u6D4B\u672C\u673A\u547D\u4EE4",
       jar: "\u672C\u5730 JAR",
       server: "PlantUML \u670D\u52A1\u7AEF",
@@ -436,15 +459,17 @@ window.__ModuleLoader__.load({
       sidebarSendHint: "\u6E32\u67D3\u4F1A\u628A\u6B64\u4EE3\u7801\u5757\u5F53\u524D\u7684\u6E90\u7801\u53D1\u9001\u5230 {url}\u3002",
       sidebar_backend_changed: "\u6E32\u67D3\u540E\u7AEF\u5DF2\u66F4\u6539\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D\u5DF2\u4FDD\u5B58\u7684\u8BBE\u7F6E\u540E\u518D\u6E32\u67D3\u3002",
       chatPrompt: "\u667A\u80FD\u4F53\u7ED8\u56FE\u63D0\u793A",
-      promptEnabled: "\u544A\u8BC9\u667A\u80FD\u4F53\uFF0C\u56DE\u590D\u4E2D\u7684 PlantUML \u4EE3\u7801\u5757\u53EF\u4EE5\u6E32\u67D3\u6210\u56FE",
+      promptEnabled: "\u542F\u7528\u63D0\u793A",
       promptText: "\u7CFB\u7EDF\u63D0\u793A\u8BCD",
-      promptHint: "\u5F00\u542F\u5E76\u4FDD\u5B58\u540E\uFF0C\u9ED8\u8BA4\u63D0\u793A\u8BCD\u4F1A\u5F15\u5BFC\u667A\u80FD\u4F53\u5728\u9700\u8981\u5C55\u793A PlantUML \u56FE\u65F6\uFF0C\u76F4\u63A5\u5728\u56DE\u590D\u4E2D\u8F93\u51FA\u6807\u8BB0\u4E3A plantuml \u7684\u4EE3\u7801\u5757\u3002\u4F60\u53EF\u4EE5\u81EA\u5B9A\u4E49\u8FD9\u6BB5\u7CFB\u7EDF\u63D0\u793A\u8BCD\uFF0C\u7559\u7A7A\u5219\u4F7F\u7528\u9ED8\u8BA4\u5185\u5BB9\u3002",
+      promptHint: "\u5F00\u542F\u540E\uFF0C\u667A\u80FD\u4F53\u4F1A\u6309\u63D0\u793A\u8F93\u51FA PlantUML \u56FE\u8868\u4EE3\u7801\u5757\u3002",
+      promptTextHint: "\u7559\u7A7A\u5219\u4F7F\u7528\u9ED8\u8BA4\u63D0\u793A\u8BCD\uFF1B\u81EA\u5B9A\u4E49\u5185\u5BB9\u4F1A\u66FF\u6362\u9ED8\u8BA4\u503C\u3002",
       restorePrompt: "\u6062\u590D\u9ED8\u8BA4\u63D0\u793A\u8BCD",
       promptUnavailable: "\u5F53\u524D DSH Host \u4E0D\u652F\u6301\u6CE8\u5165\u4F1A\u8BDD\u63D0\u793A\u8BCD\u3002",
       bad_prompt: "\u63D0\u793A\u8BCD\u5E94\u4E3A\u6587\u672C\uFF0C\u6CE8\u5165\u5F00\u5173\u5E94\u4E3A\u5E03\u5C14\u503C\u3002",
       command: "\u5DF2\u68C0\u6D4B\u5230\u53EF\u6267\u884C\u6587\u4EF6\uFF1A{path}",
       save: "\u4FDD\u5B58",
       saved: "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002",
+      savedButton: "\u5DF2\u4FDD\u5B58",
       loading: "\u6B63\u5728\u8BFB\u53D6\u6E32\u67D3\u8BBE\u7F6E\u2026",
       restore: "\u6062\u590D\u9ED8\u8BA4\u6837\u5F0F",
       cancel: "\u53D6\u6D88",
@@ -468,10 +493,13 @@ window.__ModuleLoader__.load({
       updating: "\u6B63\u5728\u66F4\u65B0\u9884\u89C8\u2026",
       lastPreview: "\u5F53\u524D\u663E\u793A\u4E0A\u4E00\u6B21\u6210\u529F\u7684\u9884\u89C8\u3002",
       previewPaused: "\u4FDD\u5B58\u6E32\u67D3\u65B9\u5F0F\u540E\u5373\u53EF\u9884\u89C8\u6837\u4F8B\u3002",
+      previewSaving: "\u4FDD\u5B58\u6E32\u67D3\u8BBE\u7F6E\u671F\u95F4\uFF0C\u6837\u4F8B\u9884\u89C8\u4F1A\u6682\u505C\u66F4\u65B0\u3002",
       styleScope: "\u4FDD\u5B58\u540E\uFF0C\u4F1A\u8BDD\u548C\u4FA7\u680F Markdown \u4E2D\u7684\u56FE\u5C06\u4F7F\u7528\u8FD9\u4E9B\u9ED8\u8BA4\u6837\u5F0F\u3002\u6E90\u7801\u4E2D\u7684\u6837\u5F0F\u53EF\u8986\u76D6\u9ED8\u8BA4\u503C\uFF0CDitaa \u7B49\u56FE\u578B\u4F1A\u5FFD\u7565\u8FD9\u4E9B\u8BBE\u7F6E\u3002",
       reload: "\u91CD\u65B0\u52A0\u8F7D\u5DF2\u4FDD\u5B58\u7684\u8BBE\u7F6E",
       saving: "\u6B63\u5728\u4FDD\u5B58\u8BBE\u7F6E\u2026",
+      savingButton: "\u4FDD\u5B58\u4E2D\u2026",
       bad_appearance: "\u989C\u8272\u8BF7\u7528 #RRGGBB \u683C\u5F0F\uFF0C\u5B57\u4F53\u540D\u79F0\u6700\u591A 48 \u5B57\u7B26\uFF0C\u5B57\u53F7\u8BF7\u586B 8\u201348\u3002",
+      bad_toolbar_mode: "\u8BF7\u9009\u62E9\u4F7F\u7528\u56FE\u6807\u6216\u6587\u5B57\u6309\u94AE\u3002",
       cli_missing: "DSH Host \u672A\u627E\u5230 plantuml\u3002\u8BF7\u5728 Host \u4E0A\u5B89\u88C5\uFF0C\u6216\u5728\u300C\u63D2\u4EF6 \u2192 dsh-plantuml\u300D\u5207\u6362\u6E32\u67D3\u65B9\u5F0F\u3002",
       java_missing: "DSH Host \u672A\u627E\u5230 Java\u3002",
       jar_path: "\u8BF7\u8F93\u5165 DSH Host \u4E0A\u53EF\u8BFB\u53D6\u7684 JAR \u7EDD\u5BF9\u8DEF\u5F84\u3002",
@@ -499,7 +527,7 @@ window.__ModuleLoader__.load({
     // src/client/api.js
     async function request(data, signal, image = false) {
       try {
-        const url = new URL("dsh-plantuml/api", document.baseURI);
+        const url = new URL("/dsh-plantuml/api", document.baseURI);
         const response = await fetch(url, {
           credentials: "same-origin",
           cache: "no-store",
@@ -721,9 +749,152 @@ window.__ModuleLoader__.load({
           cursor: props.disabled ? "default" : "pointer",
           opacity: props.disabled ? 0.55 : 1,
           background: selected ? "var(--dsw-alias-bg-layer-2)" : layer,
-          borderColor: selected ? "var(--dsw-alias-border-selected)" : subtle
+          borderColor: selected ? "var(--dsw-alias-border-selected)" : subtle,
+          ...props.style
         }
       }, label);
+    }
+    function useCopyFeedback() {
+      const [copied, setCopied] = React.useState(false);
+      const timer = React.useRef(null);
+      React.useEffect(() => () => clearTimeout(timer.current), []);
+      function reset() {
+        clearTimeout(timer.current);
+        timer.current = null;
+        setCopied(false);
+      }
+      function announceCopied() {
+        clearTimeout(timer.current);
+        setCopied(true);
+        timer.current = setTimeout(() => {
+          timer.current = null;
+          setCopied(false);
+        }, 1200);
+      }
+      return { copied, reset, announceCopied };
+    }
+    function toolbarIcon(name2) {
+      const paths = {
+        diagram: ["M1.5 2.5h13v11h-13z", "M10.5 4.5a.7.7 0 1 0 0 .01", "M3.5 11 6.7 7.7l2 2 2.2-2.4 2.1 3.7"],
+        code: ["m6 5-3.5 3L6 11", "m10 5 3.5 3-3.5 3", "M9 3.5 7 12.5"],
+        edit: ["m2.5 10.8-.5 2.2 2.2-.5 8.5-8.5L11 2.3z", "m9.8 3.5 2.7 2.7"],
+        copy: ["M5.5 5.5h8v9h-8z", "M10.5 5.5v-3h-8v9h3"],
+        export: ["M8 2.5v8", "m4.8 7.5 3.2 3.2 3.2-3.2", "M2 11.5v2h12v-2"],
+        chevron: ["m5 6.5 3 3 3-3"],
+        zoomOut: ["M3 8h10"],
+        zoomIn: ["M3 8h10", "M8 3v10"],
+        fit: ["M1.5 2.5h13v11h-13z", "M6 6h4v4H6z", "m3.2 4.2 2.3 2.3", "m12.8 4.2-2.3 2.3", "m3.2 11.8 2.3-2.3", "m12.8 11.8-2.3-2.3"],
+        fullscreen: ["M5.5 1.5h-4v4", "M10.5 1.5h4v4", "M1.5 10.5v4h4", "M14.5 10.5v4h-4"],
+        fullscreenExit: ["M5.5 1.5v4h-4", "M10.5 1.5v4h4", "M1.5 10.5h4v4", "M14.5 10.5h-4v4"]
+      }[name2] ?? [];
+      return h("svg", {
+        "aria-hidden": true,
+        focusable: false,
+        width: 16,
+        height: 16,
+        viewBox: "0 0 16 16",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.6,
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }, paths.map((d, index2) => h("path", { key: index2, d })));
+    }
+    var iconButtonStyle = {
+      boxSizing: "border-box",
+      width: 34,
+      minWidth: 34,
+      height: 32,
+      padding: 4,
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flex: "0 0 34px"
+    };
+    function toolbarButton(mode, label, icon, props = {}, selected = false) {
+      if (mode !== "icons") return button(label, props, selected);
+      return button(toolbarIcon(icon), {
+        ...props,
+        title: props.title ?? label,
+        "aria-label": props["aria-label"] ?? label,
+        style: { ...iconButtonStyle, ...props.style }
+      }, selected);
+    }
+    function CopyFeedbackButton({ mode = "text", label, copiedLabel, announcement, copied, onClick }) {
+      const iconOnly = mode === "icons";
+      const buttonLabel = iconOnly ? copied ? statusIcon("success") : toolbarIcon("copy") : h(
+        "span",
+        {
+          style: { display: "inline-grid", gridTemplateAreas: '"feedback"' }
+        },
+        h("span", { style: { gridArea: "feedback", visibility: copied ? "hidden" : "visible" } }, label),
+        h("span", {
+          style: {
+            gridArea: "feedback",
+            visibility: copied ? "visible" : "hidden",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6
+          }
+        }, statusIcon("success"), copiedLabel)
+      );
+      return h(
+        React.Fragment,
+        null,
+        button(buttonLabel, {
+          onClick,
+          ...iconOnly && { title: copied ? copiedLabel : label, "aria-label": copied ? copiedLabel : label },
+          style: {
+            ...iconOnly && iconButtonStyle,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            whiteSpace: "nowrap",
+            background: copied ? "rgba(52, 168, 112, 0.14)" : layer,
+            borderColor: copied ? "rgba(52, 168, 112, 0.55)" : subtle,
+            color: copied ? "var(--dsw-alias-state-success-primary, #2f9e68)" : "inherit"
+          }
+        }),
+        h("span", {
+          role: "status",
+          "aria-live": "polite",
+          "aria-atomic": true,
+          style: {
+            position: "absolute",
+            width: 1,
+            height: 1,
+            padding: 0,
+            margin: -1,
+            overflow: "hidden",
+            clip: "rect(0, 0, 0, 0)",
+            whiteSpace: "nowrap",
+            border: 0
+          }
+        }, copied ? announcement : "")
+      );
+    }
+    function statusIcon(kind) {
+      const path2 = kind === "success" ? h("path", {
+        d: "M3.25 8.25 6.5 11.5 13 4.75",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 2,
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }) : h(
+        React.Fragment,
+        null,
+        h("circle", { cx: 8, cy: 8, r: 6, fill: "none", stroke: "currentColor", strokeOpacity: 0.25, strokeWidth: 2 }),
+        h("path", { d: "M8 2a6 6 0 0 1 6 6", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" })
+      );
+      return h("svg", {
+        "aria-hidden": true,
+        focusable: false,
+        width: 14,
+        height: 14,
+        viewBox: "0 0 16 16"
+      }, path2);
     }
     function note(text4, error = false) {
       return h("p", {
@@ -745,26 +916,26 @@ window.__ModuleLoader__.load({
     var codeStyle = { fontFamily: "monospace", fontSize: "0.9em", lineHeight: 1.5, tabSize: 4 };
 
     // src/client/card-preview.js
-    var { useEffect, useState } = React;
+    var { useEffect: useEffect2, useState: useState2 } = React;
     function useCardPreview({ anchor, code: code2, draft, streaming, config, enabled, previewQueue: previewQueue2, action, serverUrl }) {
-      const [visible, setVisible] = useState(typeof IntersectionObserver === "undefined");
-      const [nearViewport, setNearViewport] = useState(typeof IntersectionObserver === "undefined");
-      const [early, setEarly] = useState(null);
-      const [attempt, setAttempt] = useState(0);
-      const [preview, setPreview] = useState(null);
-      const [error, setError] = useState(null);
+      const [visible, setVisible] = useState2(typeof IntersectionObserver === "undefined");
+      const [nearViewport, setNearViewport] = useState2(typeof IntersectionObserver === "undefined");
+      const [early, setEarly] = useState2(null);
+      const [attempt, setAttempt] = useState2(0);
+      const [preview, setPreview] = useState2(null);
+      const [error, setError] = useState2(null);
       const renderSource = requestedPreviewSource(draft ?? code2, streaming, early, config);
       const requested = (item) => item && item.config === config && item.code === renderSource && item.attempt === attempt;
       const current = requested(preview) ? preview : null;
       const failure = requested(error) ? error : null;
       const pending = visible && renderSource !== null && enabled && !current && !failure;
-      useEffect(() => {
+      useEffect2(() => {
         if (!streaming || !nearViewport || early) return;
         const complete = completedStreamingSource(code2);
         if (complete !== null) setEarly({ source: complete, config });
       }, [streaming, nearViewport, early, code2, config]);
       const observeVisibility = !visible || streaming && !early;
-      useEffect(() => {
+      useEffect2(() => {
         if (!observeVisibility || typeof IntersectionObserver === "undefined") return;
         const observer = new IntersectionObserver((entries) => {
           const intersects = entries.at(-1)?.isIntersecting ?? false;
@@ -774,7 +945,7 @@ window.__ModuleLoader__.load({
         observer.observe(anchor.current);
         return () => observer.disconnect();
       }, [anchor, observeVisibility]);
-      useEffect(() => {
+      useEffect2(() => {
         if (!pending) return;
         const controller = new AbortController();
         let dequeue;
@@ -800,7 +971,7 @@ window.__ModuleLoader__.load({
         };
       }, [pending, renderSource, config, attempt, draft, previewQueue2, action, serverUrl]);
       const url = preview?.url;
-      useEffect(() => () => releasePreviewUrl(url), [url]);
+      useEffect2(() => () => releasePreviewUrl(url), [url]);
       return {
         visible,
         preview,
@@ -864,18 +1035,21 @@ window.__ModuleLoader__.load({
     function SyntaxDiagnostic({ t, diagnostic, source, onJump }) {
       const [includeSource, setIncludeSource] = React.useState(false);
       const [feedback, setFeedback] = React.useState(null);
+      const copyFeedback = useCopyFeedback();
       const disclosure = React.useRef(null);
       const { line, detail } = diagnostic ?? {};
       const location = line ? t("diagnosticLine", { line }) : t("diagnosticNoLine");
       const report = [`PlantUML [syntax]`, t("syntax"), location, detail].filter(Boolean).join("\n");
       async function copy() {
+        copyFeedback.reset();
+        setFeedback(null);
         try {
           const text4 = includeSource ? `${report}
 
     ${t("editor")}
     ${source}` : report;
           await copyText(text4, disclosure.current);
-          setFeedback("diagnosticCopied");
+          copyFeedback.announceCopied();
         } catch {
           setFeedback("diagnosticCopyFailed");
         }
@@ -899,23 +1073,29 @@ window.__ModuleLoader__.load({
               h("input", { type: "checkbox", checked: includeSource, onChange: (event) => setIncludeSource(event.target.checked) }),
               t("includeSource")
             ),
-            button(t("copyDiagnostic"), { onClick: () => {
-              void copy();
-            } }),
-            feedback && note(t(feedback), feedback === "diagnosticCopyFailed")
+            h(CopyFeedbackButton, {
+              label: t("copyDiagnostic"),
+              copiedLabel: t("diagnosticCopiedShort"),
+              announcement: t("diagnosticCopied"),
+              copied: copyFeedback.copied,
+              onClick: () => {
+                void copy();
+              }
+            }),
+            feedback && note(t(feedback), true)
           )
         )
       );
     }
 
     // src/client/export-menu.js
-    var { useId, useLayoutEffect, useRef } = React;
+    var { useId, useLayoutEffect, useRef: useRef2 } = React;
     var INSET = 8;
     var GAP = 4;
-    function ExportMenu({ t, current, exporting, onExport }) {
+    function ExportMenu({ t, current, exporting, toolbarMode = "icons", onExport }) {
       const id = useId();
-      const trigger = useRef(null);
-      const panel = useRef(null);
+      const trigger = useRef2(null);
+      const panel = useRef2(null);
       const choices = exportChoices(current);
       const hint = !current ? "exportWait" : choices.some((choice) => choice.format === "svg" && choice.available) ? null : "pngOnly";
       useLayoutEffect(() => {
@@ -990,13 +1170,61 @@ window.__ModuleLoader__.load({
           }
         }, t(label));
       }
+      const iconOnly = toolbarMode === "icons";
+      const triggerLabel = h(
+        "span",
+        {
+          style: { display: "inline-grid", gridTemplateAreas: '"export-state"' }
+        },
+        h("span", {
+          style: {
+            gridArea: "export-state",
+            visibility: exporting ? "hidden" : "visible",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 3,
+            whiteSpace: "nowrap"
+          }
+        }, iconOnly ? h(React.Fragment, null, toolbarIcon("export"), toolbarIcon("chevron")) : h(React.Fragment, null, t("export"), " ", h("span", { "aria-hidden": true }, "\u25BE"))),
+        h("span", {
+          style: {
+            gridArea: "export-state",
+            visibility: exporting ? "visible" : "hidden",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            whiteSpace: "nowrap"
+          }
+        }, statusIcon("loading"), !iconOnly && t("exportingShort"))
+      );
       return h(
         React.Fragment,
         null,
-        button(h(React.Fragment, null, t("export"), " ", h("span", { "aria-hidden": true }, "\u25BE")), {
+        button(triggerLabel, {
           ref: trigger,
-          popoverTarget: id
+          popoverTarget: id,
+          disabled: exporting,
+          "aria-busy": exporting,
+          "aria-label": t(exporting ? "exportingShort" : "export"),
+          title: iconOnly ? t("export") : void 0,
+          style: iconOnly ? { ...iconButtonStyle, width: 46, minWidth: 46, flex: "0 0 46px", gap: 2 } : { display: "inline-flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" }
         }),
+        h("span", {
+          role: "status",
+          "aria-live": "polite",
+          "aria-atomic": true,
+          style: {
+            position: "absolute",
+            width: 1,
+            height: 1,
+            padding: 0,
+            margin: -1,
+            overflow: "hidden",
+            clip: "rect(0, 0, 0, 0)",
+            whiteSpace: "nowrap",
+            border: 0
+          }
+        }, exporting ? t("exportingShort") : ""),
         h(
           "div",
           {
@@ -1028,27 +1256,29 @@ window.__ModuleLoader__.load({
     }
 
     // src/client/card.js
-    var { useEffect: useEffect2, useId: useId2, useLayoutEffect: useLayoutEffect2, useRef: useRef2, useState: useState2, useSyncExternalStore } = React;
-    function createFence({ useText, DiagramViewport, Fullscreen, revision, drafts, previewQueue: previewQueue2 }) {
+    var { useEffect: useEffect3, useId: useId2, useLayoutEffect: useLayoutEffect2, useRef: useRef3, useState: useState3, useSyncExternalStore } = React;
+    function createFence({ useText, DiagramViewport, Fullscreen, revision, toolbarPreferences, drafts, previewQueue: previewQueue2 }) {
       return function Card({ code: code2, children, sessionId, streaming, sidebar }) {
         const t = useText();
         const config = useSyncExternalStore(revision.subscribe, revision.snapshot);
-        const anchor = useRef2(null);
-        const [draftKey, setDraftKey] = useState2(null);
+        const toolbarMode = useSyncExternalStore(toolbarPreferences.subscribe, toolbarPreferences.snapshot);
+        const anchor = useRef3(null);
+        const [draftKey, setDraftKey] = useState3(null);
         const editorId = useId2();
-        const editor = useRef2(null);
-        const activeViewButton = useRef2(null);
-        const diagramContent = useRef2(null);
-        const viewChosen = useRef2(false);
-        const [jumpLine, setJumpLine] = useState2(null);
-        const download = useRef2(null);
-        const downloads = useRef2(/* @__PURE__ */ new Map());
-        const [view, setView] = useState2("diagram");
-        const [draft, setDraft] = useState2(null);
-        const [fullscreen, setFullscreen] = useState2(false);
-        const [feedback, setFeedback] = useState2(null);
-        const [exporting, setExporting] = useState2(false);
-        const [approved, setApproved] = useState2(null);
+        const editor = useRef3(null);
+        const activeViewButton = useRef3(null);
+        const diagramContent = useRef3(null);
+        const viewChosen = useRef3(false);
+        const [jumpLine, setJumpLine] = useState3(null);
+        const download = useRef3(null);
+        const downloads = useRef3(/* @__PURE__ */ new Map());
+        const [view, setView] = useState3("diagram");
+        const [draft, setDraft] = useState3(null);
+        const [fullscreen, setFullscreen] = useState3(false);
+        const [feedback, setFeedback] = useState3(null);
+        const copyFeedback = useCopyFeedback();
+        const [exporting, setExporting] = useState3(false);
+        const [approved, setApproved] = useState3(null);
         const source = draft ?? code2;
         const isSidebar = Boolean(sidebar);
         const backend = sidebar?.backend;
@@ -1096,7 +1326,7 @@ window.__ModuleLoader__.load({
           setDraftKey(key);
           setDraft(drafts.get(key, code2));
         }, [streaming, code2, sessionId, isSidebar]);
-        useEffect2(() => {
+        useEffect3(() => {
           if (streaming || isSidebar || failure?.message !== "syntax" || draft !== null || viewChosen.current) return;
           viewChosen.current = true;
           const content3 = diagramContent.current;
@@ -1104,7 +1334,7 @@ window.__ModuleLoader__.load({
             setView((active) => active === "diagram" ? "edit" : active);
           }
         }, [streaming, isSidebar, failure, draft]);
-        useEffect2(() => {
+        useEffect3(() => {
           const urls = downloads.current;
           return () => {
             for (const [url, timer] of urls) {
@@ -1130,9 +1360,11 @@ window.__ModuleLoader__.load({
           setFeedback(null);
         }
         async function copySource() {
+          copyFeedback.reset();
+          setFeedback(null);
           try {
             await copyText(source, anchor.current);
-            setFeedback({ message: "copied" });
+            copyFeedback.announceCopied();
           } catch {
             setFeedback({ message: "copyFailed", error: true });
           }
@@ -1168,7 +1400,7 @@ window.__ModuleLoader__.load({
           "div",
           { style: embedded ? { ...pane, flex: "1 1 300px" } : void 0 },
           staleWhileStreaming && h("div", { style: { padding: 8 } }, note(t("lastPreview"))),
-          (preview || embedded && !isSidebar) && h(DiagramViewport, { preview, embedded, onFullscreen: openFullscreen, isSidebar }),
+          (preview || embedded && !isSidebar) && h(DiagramViewport, { preview, embedded, toolbarMode, onFullscreen: openFullscreen, isSidebar }),
           !streaming && pending && h("div", { style: { padding: 8 } }, note(t(preview ? "updating" : "rendering")))
         );
         const backendPanel = isSidebar && !backend?.mode && view !== "source" && h("div", {
@@ -1221,7 +1453,7 @@ window.__ModuleLoader__.load({
             h(
               "div",
               { role: "group", "aria-label": "PlantUML", style: { display: "flex", gap: 4, flexWrap: "wrap" } },
-              ["diagram", "source", "edit"].map((tab) => button(t(tab), {
+              ["diagram", "source", "edit"].map((tab) => toolbarButton(toolbarMode, t(tab), tab === "source" ? "code" : tab, {
                 key: tab,
                 ref: view === tab ? activeViewButton : void 0,
                 "aria-pressed": view === tab,
@@ -1231,18 +1463,21 @@ window.__ModuleLoader__.load({
             h(
               "div",
               { style: { marginInlineStart: "auto", display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "flex-start", gap: 6 } },
-              button(t("copySource"), { onClick: () => {
-                void copySource();
-              } }),
-              h(ExportMenu, { t, current, exporting, onExport: exportFile })
+              h(CopyFeedbackButton, {
+                mode: toolbarMode,
+                label: t(toolbarMode === "icons" ? "copySource" : "copyShort"),
+                copiedLabel: t("copiedShort"),
+                announcement: t("copied"),
+                copied: copyFeedback.copied,
+                onClick: () => {
+                  void copySource();
+                }
+              }),
+              h(ExportMenu, { t, current, exporting, toolbarMode, onExport: exportFile })
             ),
             h("a", { ref: download, hidden: true })
           ),
-          (feedback || exporting) && h(
-            "div",
-            { style: { padding: "4px 8px" } },
-            note(t(exporting ? "exporting" : feedback.message), feedback?.error)
-          ),
+          feedback && h("div", { style: { padding: "4px 8px" } }, note(t(feedback.message), feedback.error)),
           errorPanel,
           backendPanel,
           serverPanel,
@@ -1296,6 +1531,7 @@ window.__ModuleLoader__.load({
           ),
           fullscreen && preview && h(Fullscreen, {
             preview,
+            toolbarMode,
             failed: Boolean(failure),
             status: streaming ? staleWhileStreaming ? t("lastPreview") : null : failure ? `${t(failure.message)} ${t("lastPreview")}` : !current ? t("updating") : null,
             close: () => setFullscreen(false)
@@ -1331,7 +1567,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/client/settings.js
-    var { useEffect: useEffect3, useId: useId3, useRef: useRef3, useState: useState3 } = React;
+    var { useEffect: useEffect4, useId: useId3, useRef: useRef4, useState: useState4 } = React;
     var defaultAppearance = {
       theme: "default",
       drawing: "standard",
@@ -1341,19 +1577,45 @@ window.__ModuleLoader__.load({
       font: "",
       fontSize: ""
     };
+    function SettingsRow({ label, control, controlId, description, descriptionId, labelId, heading = false, rightAlign = false }) {
+      const labelProps = {
+        ...labelId && { id: labelId },
+        ...controlId && { htmlFor: controlId },
+        style: heading ? { margin: 0, fontWeight: 600 } : { minWidth: 0, fontWeight: 500 }
+      };
+      return h(
+        "div",
+        {
+          style: {
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.8fr)",
+            alignItems: "center",
+            gap: 16,
+            minWidth: 0
+          }
+        },
+        h(
+          "div",
+          { style: { display: "grid", gap: 4, minWidth: 0 } },
+          h(heading ? "h4" : controlId ? "label" : "div", labelProps, label),
+          description && h("p", { ...descriptionId && { id: descriptionId }, style: quiet }, description)
+        ),
+        h("div", { style: { minWidth: 0, ...rightAlign && { display: "flex", justifyContent: "flex-end" } } }, control)
+      );
+    }
     function effectivePromptText({ config, defaultPrompt }) {
       return config.promptText?.trim() ? config.promptText : defaultPrompt ?? "";
     }
     function draftFromStatus(status) {
-      return { ...status.config, promptText: effectivePromptText(status) };
+      return { ...status.config, toolbarMode: status.config.toolbarMode ?? "icons", promptText: effectivePromptText(status) };
     }
-    function createSettings(useText, refresh) {
+    function createSettings(useText, refresh, updateToolbarMode) {
       function StylePreview({ payload, pauseReason, reload }) {
         const t = useText();
-        const [attempt, setAttempt] = useState3(0);
-        const [result, setResult] = useState3(null);
+        const [attempt, setAttempt] = useState4(0);
+        const [result, setResult] = useState4(null);
         const current = result?.payload === payload && result?.attempt === attempt ? result : null;
-        useEffect3(() => {
+        useEffect4(() => {
           if (!payload) return;
           const controller = new AbortController();
           const timer = setTimeout(async () => {
@@ -1410,29 +1672,39 @@ window.__ModuleLoader__.load({
       }
       function StyleSettings({ appearance, disabled, update, reset, canReset, payload, pauseReason, reload }) {
         const t = useText();
-        const label = { display: "grid", gap: 4, minWidth: 0 };
+        const styleInputId = useId3();
         const columns = { display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))" };
-        const select = (field, options2) => h(
-          "label",
-          { style: label },
-          t(field),
-          h("select", {
-            style: fieldStyle,
-            value: appearance[field],
-            disabled,
-            onChange: (event) => update(field, event.target.value)
-          }, options2.map((value) => h("option", { key: value, value }, t(value))))
-        );
+        const controlStyle = { ...fieldStyle, width: "100%", minWidth: 0, boxSizing: "border-box" };
+        const select = (field, options2) => {
+          const id = `${styleInputId}-${field}`;
+          return h(SettingsRow, {
+            key: field,
+            label: t(field),
+            controlId: id,
+            control: h("select", {
+              id,
+              style: controlStyle,
+              value: appearance[field],
+              disabled,
+              onChange: (event) => update(field, event.target.value)
+            }, options2.map((value) => h("option", { key: value, value }, t(value))))
+          });
+        };
         return h(
           "section",
           { style: { display: "grid", gap: 10, borderTop: `1px solid ${subtle}`, paddingTop: 12 } },
-          h("h4", { style: { margin: 0 } }, t("style")),
           h(
             "div",
             { style: columns },
             h(
               "div",
-              { style: { display: "grid", gap: 10, alignContent: "start" } },
+              { style: { display: "grid", gap: 10, alignContent: "start", minWidth: 0 } },
+              h(
+                "div",
+                { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" } },
+                h("h4", { style: { margin: 0 } }, t("style")),
+                button(t("restore"), { type: "button", onClick: reset, disabled: disabled || !canReset })
+              ),
               select("theme", ["default", "light", "dark"]),
               select("drawing", ["standard", "handwritten"]),
               h(
@@ -1443,85 +1715,130 @@ window.__ModuleLoader__.load({
                   "div",
                   { style: { display: "grid", gap: 8, marginBlockStart: 8 } },
                   ["background", "textColor", "arrowColor", "font", "fontSize"].map((field) => {
+                    const id = `${styleInputId}-${field}`;
                     const color2 = ["background", "textColor", "arrowColor"].includes(field);
-                    return h("label", { key: field, style: label }, t(field), h("input", {
-                      type: "text",
-                      value: appearance[field],
-                      disabled,
-                      style: fieldStyle,
-                      autoComplete: "off",
-                      spellCheck: false,
-                      maxLength: color2 ? 7 : field === "fontSize" ? 2 : 48,
-                      placeholder: color2 ? "#RRGGBB" : void 0,
-                      inputMode: field === "fontSize" ? "numeric" : void 0,
-                      onChange: (event) => update(field, event.target.value)
-                    }));
+                    return h(SettingsRow, {
+                      key: field,
+                      label: t(field),
+                      controlId: id,
+                      control: h("input", {
+                        id,
+                        type: "text",
+                        value: appearance[field],
+                        disabled,
+                        style: controlStyle,
+                        autoComplete: "off",
+                        spellCheck: false,
+                        maxLength: color2 ? 7 : field === "fontSize" ? 2 : 48,
+                        placeholder: color2 ? "#RRGGBB" : void 0,
+                        inputMode: field === "fontSize" ? "numeric" : void 0,
+                        onChange: (event) => update(field, event.target.value)
+                      })
+                    });
                   }),
-                  note(t("styleHint"))
+                  h("p", { style: quiet }, t("styleHint"))
                 )
-              ),
-              h("div", null, button(t("restore"), { onClick: reset, disabled: disabled || !canReset }))
+              )
             ),
             h(StylePreview, { payload, pauseReason, reload })
           ),
           note(t("styleScope"))
         );
       }
-      function PromptSettings({ available, enabled, text: text4, disabled, inputId, update }) {
+      function ToolbarSettings({ mode, disabled, update }) {
         const t = useText();
-        const textId = `${inputId}-prompt`;
-        const hintId = `${textId}-hint`;
+        const labelId = useId3();
         return h(
           "section",
           { style: { display: "grid", gap: 8, borderTop: `1px solid ${subtle}`, paddingTop: 12 } },
-          h("h4", { style: { margin: 0 } }, t("chatPrompt")),
-          available ? h(
+          h(SettingsRow, {
+            heading: true,
+            labelId,
+            label: t("toolbar"),
+            description: t("toolbarHint"),
+            control: h("div", {
+              role: "group",
+              "aria-labelledby": labelId,
+              style: { display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }
+            }, ["icons", "text"].map((value) => button(t(value), {
+              key: value,
+              disabled,
+              "aria-pressed": mode === value,
+              onClick: () => update("toolbarMode", value)
+            }, mode === value)))
+          })
+        );
+      }
+      function PromptSettings({ available, enabled, text: text4, disabled, inputId, update, canRestore, restorePrompt }) {
+        const t = useText();
+        const textId = `${inputId}-prompt`;
+        const enabledId = `${inputId}-prompt-enabled`;
+        const hintId = `${inputId}-prompt-hint`;
+        const textHintId = `${inputId}-prompt-text-hint`;
+        const headingId = `${inputId}-prompt-heading`;
+        const enableControl = h("label", {
+          htmlFor: enabledId,
+          style: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, cursor: disabled ? "default" : "pointer" }
+        }, t("promptEnabled"), h("input", {
+          id: enabledId,
+          type: "checkbox",
+          checked: enabled,
+          disabled,
+          "aria-describedby": hintId,
+          onChange: (event) => update("promptEnabled", event.target.checked)
+        }));
+        return h(
+          "section",
+          { style: { display: "grid", gap: 10, borderTop: `1px solid ${subtle}`, paddingTop: 12 } },
+          h(SettingsRow, {
+            heading: true,
+            labelId: headingId,
+            label: t("chatPrompt"),
+            description: available ? t("promptHint") : void 0,
+            descriptionId: available ? hintId : void 0,
+            control: available ? enableControl : note(t("promptUnavailable"))
+          }),
+          available && h(
             React.Fragment,
             null,
             h(
-              "label",
-              { style: { display: "flex", alignItems: "flex-start", gap: 6 } },
-              h("input", {
-                type: "checkbox",
-                checked: enabled,
-                disabled,
-                "aria-describedby": hintId,
-                onChange: (event) => update("promptEnabled", event.target.checked)
-              }),
-              t("promptEnabled")
-            ),
-            h(
-              "label",
-              { htmlFor: textId, style: { display: "grid", gap: 4, minWidth: 0 } },
-              t("promptText"),
-              h("textarea", {
-                id: textId,
-                value: text4,
-                rows: 5,
-                disabled: disabled || !enabled,
-                style: { ...fieldStyle, resize: "vertical" },
-                "aria-describedby": hintId,
-                onChange: (event) => update("promptText", event.target.value)
+              "div",
+              { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" } },
+              h("label", { htmlFor: textId, style: { fontWeight: 500 } }, t("promptText")),
+              button(t("restorePrompt"), {
+                type: "button",
+                disabled: disabled || !enabled || !canRestore,
+                onClick: restorePrompt
               })
             ),
-            h("div", { id: hintId }, note(t("promptHint")))
-          ) : note(t("promptUnavailable"))
+            h("textarea", {
+              id: textId,
+              value: text4,
+              rows: 3,
+              disabled: disabled || !enabled,
+              style: { ...fieldStyle, width: "100%", boxSizing: "border-box", resize: "vertical" },
+              "aria-describedby": textHintId,
+              onChange: (event) => update("promptText", event.target.value)
+            }),
+            h("p", { id: textHintId, style: quiet }, t("promptTextHint"))
+          )
         );
       }
       function Settings() {
         const t = useText();
         const inputId = useId3();
-        const [status, setStatus] = useState3(null);
-        const [draft, setDraft] = useState3(null);
-        const [operation, setOperation] = useState3("loading");
-        const [message, setMessage] = useState3(null);
-        const [loadCount, setLoadCount] = useState3(0);
-        const pending = useRef3(null);
+        const [status, setStatus] = useState4(null);
+        const [draft, setDraft] = useState4(null);
+        const [operation, setOperation] = useState4("loading");
+        const [message, setMessage] = useState4(null);
+        const [loadCount, setLoadCount] = useState4(0);
+        const pending = useRef4(null);
         function applyStatus(next) {
           setStatus(next);
           setDraft(draftFromStatus(next));
+          updateToolbarMode(next.config.toolbarMode ?? "icons");
         }
-        useEffect3(() => {
+        useEffect4(() => {
           const controller = new AbortController();
           void request(null, controller.signal).then(applyStatus, (error) => {
             if (!controller.signal.aborted) setMessage({ text: error.message, error: true });
@@ -1553,13 +1870,14 @@ window.__ModuleLoader__.load({
         const sidebarAutoRender = draft.mode === "server" && Boolean(draft.serverUrl?.trim()) && draft.sidebarAutoServerUrl === draft.serverUrl;
         const consentDirty = (draft.sidebarAutoServerUrl ?? "") !== (status.config.sidebarAutoServerUrl ?? "");
         const renderDirty = backendDirty || styleDirty || consentDirty;
+        const toolbarDirty = draft.toolbarMode !== (status.config.toolbarMode ?? "icons");
         const promptAvailable = typeof status.defaultPrompt === "string";
         const { promptEnabled, promptText, ...renderDraft } = draft;
         const promptChanges = {};
         if (promptAvailable && promptEnabled !== status.config.promptEnabled) promptChanges.promptEnabled = promptEnabled;
         if (promptAvailable && promptText !== effectivePromptText(status)) promptChanges.promptText = promptText;
-        const dirty = renderDirty || Object.keys(promptChanges).length > 0;
-        const pauseReason = operation === "save" && renderDirty ? "saving" : operation === "loading" ? "loading" : backendDirty ? "previewPaused" : null;
+        const dirty = renderDirty || toolbarDirty || Object.keys(promptChanges).length > 0;
+        const pauseReason = operation === "save" && renderDirty ? "previewSaving" : operation === "loading" ? "loading" : backendDirty ? "previewPaused" : null;
         const previousRender = {
           mode: status.config.mode,
           jarPath: status.config.jarPath,
@@ -1575,7 +1893,7 @@ window.__ModuleLoader__.load({
           setMessage(null);
           setOperation("save");
           try {
-            const config = { ...renderDirty ? renderDraft : previousRender, ...promptChanges };
+            const config = { ...renderDirty ? renderDraft : previousRender, ...promptChanges, toolbarMode: draft.toolbarMode };
             const next = await request({ action: "save", config, previous: status.config }, controller.signal);
             if (controller.signal.aborted) return;
             applyStatus(next);
@@ -1594,6 +1912,7 @@ window.__ModuleLoader__.load({
             [field]: value,
             ...field === "serverUrl" && value !== previous3.serverUrl && { sidebarAutoServerUrl: "" }
           }));
+          if (field === "toolbarMode") updateToolbarMode(value);
           setMessage(null);
         }
         function updateStyle(field, value) {
@@ -1606,10 +1925,53 @@ window.__ModuleLoader__.load({
         }
         function discard() {
           setDraft(draftFromStatus(status));
+          updateToolbarMode(status.config.toolbarMode ?? "icons");
           setMessage(null);
         }
         const disabled = busy || !status.writable;
-        const label = { display: "grid", gap: 4, minWidth: 0 };
+        const controlStyle = { ...fieldStyle, width: "100%", minWidth: 0, boxSizing: "border-box" };
+        const rightControlStyle = { ...controlStyle, maxWidth: 320 };
+        const modeId = `${inputId}-mode`;
+        const activeFieldId = `${inputId}-value`;
+        const saveState = operation === "save" ? "saving" : message?.text === "saved" ? "saved" : null;
+        const savingLabel = saveState === "saving" ? t("savingButton") : t("savedButton");
+        const saveButtonLabel = h(
+          "span",
+          {
+            style: { display: "inline-grid", gridTemplateAreas: '"save-state"' }
+          },
+          h("span", {
+            style: { gridArea: "save-state", visibility: saveState ? "hidden" : "visible", whiteSpace: "nowrap" }
+          }, t("save")),
+          h(
+            "span",
+            {
+              style: {
+                gridArea: "save-state",
+                visibility: saveState ? "visible" : "hidden",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                whiteSpace: "nowrap"
+              }
+            },
+            statusIcon(saveState === "saved" ? "success" : "loading"),
+            h("span", { "aria-live": "polite", "aria-atomic": true }, savingLabel)
+          )
+        );
+        const saveButtonStyle = {
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          whiteSpace: "nowrap",
+          ...saveState ? { opacity: 0.85, cursor: "default" } : {},
+          ...saveState === "saved" ? {
+            background: "rgba(52, 168, 112, 0.14)",
+            borderColor: "rgba(52, 168, 112, 0.55)",
+            color: "var(--dsw-alias-state-success-primary, #2f9e68)"
+          } : {}
+        };
         return h(
           "form",
           {
@@ -1620,26 +1982,27 @@ window.__ModuleLoader__.load({
             style: { display: "grid", gap: 12, maxWidth: 960 }
           },
           h("h3", { style: { margin: 0 } }, t("title")),
-          h(
-            "label",
-            { htmlFor: `${inputId}-mode`, style: label },
-            t("mode"),
-            h("select", {
-              id: `${inputId}-mode`,
-              style: fieldStyle,
+          h(SettingsRow, {
+            label: t("mode"),
+            controlId: modeId,
+            description: t("modeHint"),
+            rightAlign: true,
+            control: h("select", {
+              id: modeId,
+              style: rightControlStyle,
               value: draft.mode,
               disabled,
               onChange: (event) => update("mode", event.target.value)
             }, ["auto", "jar", "server"].map((mode) => h("option", { key: mode, value: mode }, t(mode))))
-          ),
-          activeField && h(
-            "label",
-            { htmlFor: `${inputId}-value`, style: label },
-            t(activeField),
-            h("input", {
-              id: `${inputId}-value`,
+          }),
+          activeField && h(SettingsRow, {
+            label: t(activeField),
+            controlId: activeFieldId,
+            rightAlign: true,
+            control: h("input", {
+              id: activeFieldId,
               type: "text",
-              style: fieldStyle,
+              style: rightControlStyle,
               disabled,
               value: draft[activeField],
               spellCheck: false,
@@ -1647,7 +2010,7 @@ window.__ModuleLoader__.load({
               placeholder: draft.mode === "server" ? "http://localhost:8080/plantuml" : void 0,
               onChange: (event) => update(activeField, event.target.value)
             })
-          ),
+          }),
           note(t("host")),
           draft.mode === "server" && h(
             React.Fragment,
@@ -1674,26 +2037,31 @@ window.__ModuleLoader__.load({
           !backendDirty && status.executable && note(t("command", { path: status.executable })),
           !status.writable && note(t("read_only")),
           h(StyleSettings, { appearance, disabled, update: updateStyle, reset: resetStyle, canReset, payload, pauseReason, reload }),
+          h(ToolbarSettings, { mode: draft.toolbarMode, disabled, update }),
           h(PromptSettings, {
             available: promptAvailable,
             enabled: draft.promptEnabled,
             text: draft.promptText,
             disabled,
             inputId,
-            update
+            update,
+            canRestore: draft.promptText !== status.defaultPrompt,
+            restorePrompt: () => update("promptText", status.defaultPrompt)
           }),
           h(
             "div",
             { style: { display: "flex", flexWrap: "wrap", gap: 8 } },
-            button(t("save"), { type: "submit", disabled: disabled || !dirty }),
-            button(t("cancel"), { disabled: disabled || !dirty, onClick: discard }),
-            promptAvailable && button(t("restorePrompt"), {
-              disabled: disabled || !draft.promptEnabled || draft.promptText === status.defaultPrompt,
-              onClick: () => update("promptText", status.defaultPrompt)
+            button(saveButtonLabel, {
+              type: "submit",
+              disabled: disabled || !dirty,
+              "aria-busy": saveState === "saving",
+              "aria-label": saveState ? t(saveState === "saved" ? "saved" : "saving") : void 0,
+              style: saveButtonStyle
             }),
+            button(t("cancel"), { disabled: disabled || !dirty, onClick: discard }),
             message?.text === "conflict" && button(t("reload"), { onClick: reload, disabled: busy })
           ),
-          operation === "save" ? note(t("saving")) : message && note(t(message.text), message.error)
+          message && message.text !== "saved" && note(t(message.text), message.error)
         );
       }
       return Settings;
@@ -8791,7 +9159,7 @@ window.__ModuleLoader__.load({
     var seatAttribute = "data-dsh-plantuml-sidebar-seat";
     var seatSelector = `[${seatAttribute}]`;
     var style = `${frameSelector} ${documentSelector} ${seatSelector}:has([data-dsh-plantuml-sidebar-card]):not(:has([data-dsh-plantuml-native-source])) + .md-code-block:not(:focus-within) { display: none; }`;
-    var { useEffect: useEffect4, useLayoutEffect: useLayoutEffect3, useRef: useRef4, useState: useState4, useSyncExternalStore: useSyncExternalStore2 } = React;
+    var { useEffect: useEffect5, useLayoutEffect: useLayoutEffect3, useRef: useRef5, useState: useState5, useSyncExternalStore: useSyncExternalStore2 } = React;
     function* renderedFences(markdown) {
       for (const block of markdown?.querySelectorAll(".md-code-block") ?? []) {
         if (block.closest("[data-document-markdown]") !== markdown || block.closest(seatSelector)) continue;
@@ -8859,9 +9227,9 @@ window.__ModuleLoader__.load({
       };
     }
     function useSidebarBackend(active, config) {
-      const [reload, setReload] = useState4(0);
-      const [result, setResult] = useState4(null);
-      useEffect4(() => {
+      const [reload, setReload] = useState5(0);
+      const [result, setResult] = useState5(null);
+      useEffect5(() => {
         if (!active) return;
         const controller = new AbortController();
         function finish(next) {
@@ -8881,9 +9249,9 @@ window.__ModuleLoader__.load({
     }
     function createMarkdownAction(Card, revision) {
       function MarkdownCards({ text: text4, eof }) {
-        const anchor = useRef4(null);
-        const watcher = useRef4(null);
-        const [cards, setCards] = useState4([]);
+        const anchor = useRef5(null);
+        const watcher = useRef5(null);
+        const [cards, setCards] = useState5([]);
         const config = useSyncExternalStore2(revision.subscribe, revision.snapshot);
         const sidebar = useSidebarBackend(cards.length > 0, config);
         useLayoutEffect3(() => {
@@ -8915,22 +9283,23 @@ window.__ModuleLoader__.load({
     }
 
     // src/client/viewport.js
-    var { useEffect: useEffect5, useLayoutEffect: useLayoutEffect4, useRef: useRef5, useState: useState5 } = React;
+    var { useEffect: useEffect6, useLayoutEffect: useLayoutEffect4, useRef: useRef6, useState: useState6 } = React;
     var clamp = (value, min, max) => Math.max(min, Math.min(value, max));
     function createViewport(useText) {
-      function DiagramViewport({ preview, fullscreen = false, embedded = false, onFullscreen, onClose, closeRef, isSidebar }) {
+      function DiagramViewport({ preview, fullscreen = false, embedded = false, toolbarMode = "icons", onFullscreen, onClose, closeRef, isSidebar }) {
         const t = useText();
-        const canvas = useRef5(null);
-        const position2 = useRef5(null);
-        const pointers = useRef5(/* @__PURE__ */ new Map());
-        const gesture = useRef5(null);
-        const lastTap = useRef5(null);
-        const lastTouchZoom = useRef5(-Infinity);
-        const [size, setSize] = useState5({ width: 0, height: 0 });
-        const [zoom, setZoom] = useState5(null);
-        const [dragging, setDragging] = useState5(false);
+        const canvas = useRef6(null);
+        const position2 = useRef6(null);
+        const pointers = useRef6(/* @__PURE__ */ new Map());
+        const gesture = useRef6(null);
+        const lastTap = useRef6(null);
+        const lastTouchZoom = useRef6(-Infinity);
+        const [size, setSize] = useState6({ width: 0, height: 0 });
+        const [zoom, setZoom] = useState6(null);
+        const [dragging, setDragging] = useState6(false);
         const fit = preview && size.width && size.height ? Math.min(1, Math.max(1, size.width - 16) / preview.width, Math.max(1, size.height - 16) / preview.height) : 1;
         const scale = zoom ?? fit;
+        const zoomLabel = `${Math.round(scale * 100)}%`;
         const minZoom = Math.min(fit, 0.1);
         const width = Math.max(1, Math.round((preview?.width ?? 1) * scale));
         const height = Math.max(1, Math.round((preview?.height ?? 1) * scale));
@@ -8972,7 +9341,7 @@ window.__ModuleLoader__.load({
           };
           setZoom(requested);
         }
-        useEffect5(() => {
+        useEffect6(() => {
           if (!fullscreen || !preview) return;
           const node2 = canvas.current;
           const wheel = (event) => {
@@ -9041,6 +9410,39 @@ window.__ModuleLoader__.load({
             lastTap.current = { time: now, x: event.clientX, y: event.clientY };
           }
         }
+        const zoomOutButton = toolbarButton(toolbarMode, "\u2212", "zoomOut", {
+          "aria-label": t("zoomOut"),
+          title: t("zoomOut"),
+          disabled: !preview || scale <= minZoom,
+          onClick: () => adjust(scale / 1.25)
+        });
+        const zoomInButton = toolbarButton(toolbarMode, "+", "zoomIn", {
+          "aria-label": t("zoomIn"),
+          title: t("zoomIn"),
+          disabled: !preview || scale >= 8,
+          onClick: () => adjust(scale * 1.25)
+        });
+        const fitButton = toolbarButton(toolbarMode, t(fullscreen ? "fitWindow" : "fitShort"), "fit", {
+          "aria-label": t(fullscreen ? "fitWindow" : "fit"),
+          title: t(fullscreen ? "fitWindow" : "fit"),
+          disabled: !preview,
+          onClick: () => adjust(null)
+        });
+        const zoomPercentageButton = button(zoomLabel, {
+          "aria-label": `${zoomLabel}, ${t("resetZoom")}`,
+          title: t("resetZoom"),
+          disabled: !preview,
+          onClick: () => adjust(1),
+          style: {
+            boxSizing: "border-box",
+            height: 32,
+            minWidth: 58,
+            padding: "4px 8px",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center"
+          }
+        });
         return h(
           React.Fragment,
           null,
@@ -9051,15 +9453,22 @@ window.__ModuleLoader__.load({
             h(
               "div",
               { role: "group", "aria-label": t("preview"), style: { marginInlineStart: "auto", display: "flex", gap: 4, flexWrap: "wrap" } },
-              button("\u2212", { "aria-label": t("zoomOut"), title: t("zoomOut"), disabled: !preview || scale <= minZoom, onClick: () => adjust(scale / 1.25) }),
-              button(t(fullscreen ? "fitWindow" : "fit"), { disabled: !preview, onClick: () => adjust(null) }),
-              button("+", { "aria-label": t("zoomIn"), title: t("zoomIn"), disabled: !preview || scale >= 8, onClick: () => adjust(scale * 1.25) }),
               fullscreen ? h(
                 React.Fragment,
                 null,
-                button("100%", { title: t("actualSize"), "aria-label": t("actualSize"), onClick: () => adjust(1) }),
-                button(t("closeFullscreen"), { onClick: onClose, ref: closeRef })
-              ) : button(t("fullscreen"), { onClick: onFullscreen, disabled: !preview })
+                zoomOutButton,
+                zoomPercentageButton,
+                zoomInButton,
+                fitButton,
+                toolbarButton(toolbarMode, t("closeFullscreen"), "fullscreenExit", { onClick: onClose, ref: closeRef })
+              ) : h(
+                React.Fragment,
+                null,
+                zoomOutButton,
+                fitButton,
+                zoomInButton,
+                toolbarButton(toolbarMode, t("fullscreen"), "fullscreen", { onClick: onFullscreen, disabled: !preview })
+              )
             )
           ),
           h("div", {
@@ -9103,10 +9512,10 @@ window.__ModuleLoader__.load({
           })))
         );
       }
-      function Fullscreen({ preview, status, failed, close }) {
+      function Fullscreen({ preview, status, failed, close, toolbarMode = "icons" }) {
         const t = useText();
-        const dialog = useRef5(null);
-        const closeButton = useRef5(null);
+        const dialog = useRef6(null);
+        const closeButton = useRef6(null);
         useLayoutEffect4(() => {
           const node2 = dialog.current;
           const previousFocus = document.activeElement;
@@ -9143,7 +9552,7 @@ window.__ModuleLoader__.load({
           "div",
           { style: { display: "flex", flexDirection: "column", height: "100%" } },
           status && h("div", { style: { padding: "6px 8px" } }, note(status, failed)),
-          h(DiagramViewport, { preview, fullscreen: true, onClose: close, closeRef: closeButton })
+          h(DiagramViewport, { preview, fullscreen: true, toolbarMode, onClose: close, closeRef: closeButton })
         ));
       }
       return { DiagramViewport, Fullscreen };
@@ -9154,6 +9563,34 @@ window.__ModuleLoader__.load({
     var NS = "dsh-plantuml";
     var SETTINGS = "plugins.bundle.config";
     var previewQueue = createPreviewQueue(2);
+    function createToolbarPreferences() {
+      let mode = "icons";
+      let revision = 0;
+      const listeners = /* @__PURE__ */ new Set();
+      function set(next) {
+        if (next !== "icons" && next !== "text") return;
+        revision++;
+        if (mode === next) return;
+        mode = next;
+        for (const listener of listeners) listener();
+      }
+      return {
+        snapshot: () => mode,
+        subscribe(listener) {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        set,
+        async load(signal) {
+          const startedAt = revision;
+          try {
+            const status = await request(null, signal);
+            if (revision === startedAt) set(status?.config?.toolbarMode ?? "icons");
+          } catch {
+          }
+        }
+      };
+    }
     var inject = ["slots", "locale"];
     function apply(ctx) {
       const listeners = /* @__PURE__ */ new Set();
@@ -9171,13 +9608,19 @@ window.__ModuleLoader__.load({
       }
       const subscribeLocale = (listener) => ctx.locale.subscribe(listener);
       const localeSnapshot = () => ctx.locale.getSnapshot();
+      const toolbarPreferences = createToolbarPreferences();
+      ctx.effect(() => {
+        const controller = new AbortController();
+        void toolbarPreferences.load(controller.signal);
+        return () => controller.abort();
+      });
       function useText() {
         useSyncExternalStore3(subscribeLocale, localeSnapshot);
         return ctx.locale.bind(NS);
       }
       const viewport = createViewport(useText);
-      const Fence = createFence({ ...viewport, useText, revision, drafts: createDraftStore(), previewQueue });
-      const Settings = createSettings(useText, refresh);
+      const Fence = createFence({ ...viewport, useText, revision, toolbarPreferences, drafts: createDraftStore(), previewQueue });
+      const Settings = createSettings(useText, refresh, toolbarPreferences.set);
       ctx.effect(() => ctx.locale.register(NS, "en", en));
       ctx.effect(() => ctx.locale.register(NS, "zh", zh));
       for (const key of ["plantuml", "puml"]) {

@@ -2,7 +2,7 @@ import { en } from './messages.js';
 
 export async function request(data, signal, image = false) {
   try {
-    const url = new URL('dsh-plantuml/api', document.baseURI);
+    const url = new URL('/dsh-plantuml/api', document.baseURI);
     const response = await fetch(url, {
       credentials: 'same-origin', cache: 'no-store', signal,
       ...(data && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }),

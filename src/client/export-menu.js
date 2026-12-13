@@ -1,11 +1,11 @@
 import { exportChoices } from './export.js';
-import { React, button, h, note, subtle } from './ui.js';
+import { React, button, h, iconButtonStyle, note, statusIcon, subtle, toolbarIcon } from './ui.js';
 
 const { useId, useLayoutEffect, useRef } = React;
 const INSET = 8;
 const GAP = 4;
 
-export function ExportMenu({ t, current, exporting, onExport }) {
+export function ExportMenu({ t, current, exporting, toolbarMode = 'icons', onExport }) {
   const id = useId();
   const trigger = useRef(null);
   const panel = useRef(null);
@@ -83,10 +83,38 @@ export function ExportMenu({ t, current, exporting, onExport }) {
     }, t(label));
   }
 
+  const iconOnly = toolbarMode === 'icons';
+  const triggerLabel = h('span', {
+    style: { display: 'inline-grid', gridTemplateAreas: '"export-state"' },
+  },
+  h('span', {
+    style: {
+      gridArea: 'export-state', visibility: exporting ? 'hidden' : 'visible',
+      display: 'inline-flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap',
+    },
+  }, iconOnly ? h(React.Fragment, null, toolbarIcon('export'), toolbarIcon('chevron'))
+    : h(React.Fragment, null, t('export'), ' ', h('span', { 'aria-hidden': true }, '▾'))),
+  h('span', {
+    style: {
+      gridArea: 'export-state', visibility: exporting ? 'visible' : 'hidden',
+      display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap',
+    },
+  }, statusIcon('loading'), !iconOnly && t('exportingShort')));
+
   return h(React.Fragment, null,
-    button(h(React.Fragment, null, t('export'), ' ', h('span', { 'aria-hidden': true }, '▾')), {
-      ref: trigger, popoverTarget: id,
+    button(triggerLabel, {
+      ref: trigger, popoverTarget: id, disabled: exporting, 'aria-busy': exporting,
+      'aria-label': t(exporting ? 'exportingShort' : 'export'), title: iconOnly ? t('export') : undefined,
+      style: iconOnly ? { ...iconButtonStyle, width: 46, minWidth: 46, flex: '0 0 46px', gap: 2 }
+        : { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap' },
     }),
+    h('span', {
+      role: 'status', 'aria-live': 'polite', 'aria-atomic': true,
+      style: {
+        position: 'absolute', width: 1, height: 1, padding: 0, margin: -1,
+        overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0,
+      },
+    }, exporting ? t('exportingShort') : ''),
     h('div', {
       id, popover: 'auto', ref: panel, role: 'group', 'aria-label': t('export'),
       style: {

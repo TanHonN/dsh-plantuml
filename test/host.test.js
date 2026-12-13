@@ -26,7 +26,6 @@ await test('the Host settings route rejects cross-site and unauthenticated reque
   apply({
     fiber: { entry },
     get(key) { return key === 'configEditor' ? editor : undefined; },
-    connection: { admit: req => req.headers.authorization ? { peer } : { rejection: 401 } },
     webServer: { register: registered => { route = registered; return () => { route = null; }; } },
     effect(callback) { dispose = callback(); },
     inject(services, callback) {
@@ -39,13 +38,19 @@ await test('the Host settings route rejects cross-site and unauthenticated reque
   const defaultPromptSettings = { promptEnabled: true, promptText: '' };
   assert.equal(route.path, '/dsh-plantuml/api');
   assert.equal(route.kind, 'exact');
+  assert.equal(route.auth, 'required');
 
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>';
   const renderedSources = [];
   const brokenSource = 'Alice -> Bob: Hello\ninvalid statement';
   const brokenEncoded = encodeSource(`@startuml\nskinparam BackgroundColor #203040\n${brokenSource}\n@enduml`);
   const server = createServer((req, res) => {
-    if (req.url === route.path) return route.handler(req, res);
+    if (req.url === route.path) {
+      if (route.auth === 'required' && req.headers.authorization !== 'test-owner') {
+        return res.writeHead(401).end('unauthorized');
+      }
+      return route.handler(req, res, peer);
+    }
     if (req.url === `/plantuml/svg/${brokenEncoded}`) {
       return res.writeHead(400, {
         'x-plantuml-diagram-error': 'Syntax Error? (Assumed diagram type: sequence)',
@@ -69,13 +74,13 @@ await test('the Host settings route rejects cross-site and unauthenticated reque
     });
     const unauthenticated = await fetch(url);
     assert.equal(unauthenticated.status, 401);
-    assert.deepEqual(await unauthenticated.json(), { error: 'denied' });
+    assert.equal(await unauthenticated.text(), 'unauthorized');
 
     const initial = await (await fetch(url, { headers: authorized })).json();
     assert.equal(initial.writable, true);
     assert.equal(initial.defaultPrompt, defaultPrompt);
     assert.deepEqual(initial.config, {
-      mode: 'auto', jarPath: '', serverUrl: '', sidebarAutoServerUrl: '', appearance: DEFAULT_APPEARANCE,
+      mode: 'auto', jarPath: '', serverUrl: '', sidebarAutoServerUrl: '', toolbarMode: 'icons', appearance: DEFAULT_APPEARANCE,
       ...defaultPromptSettings,
     });
     const serverUrl = new URL('/plantuml/', url).href;
@@ -89,7 +94,7 @@ await test('the Host settings route rejects cross-site and unauthenticated reque
     assert.equal(Object.hasOwn(settings, 'promptText'), false);
     const next = await saved.json();
     assert.deepEqual(next.config, {
-      mode: 'server', jarPath: '', serverUrl, sidebarAutoServerUrl: '', appearance: DEFAULT_APPEARANCE,
+      mode: 'server', jarPath: '', serverUrl, sidebarAutoServerUrl: '', toolbarMode: 'icons', appearance: DEFAULT_APPEARANCE,
       ...defaultPromptSettings,
     });
     const image = await post({ action: 'test', previous: next.config });

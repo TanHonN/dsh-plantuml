@@ -4,14 +4,15 @@ import { useCardPreview } from './card-preview.js';
 import { cardDraftKey, canKeepDraft } from './drafts.js';
 import { selectSourceLine, SyntaxDiagnostic } from './diagnostics.js';
 import { ExportMenu } from './export-menu.js';
-import { React, button, codeStyle, h, layer, note, pane, quiet, subtle, toolbar } from './ui.js';
+import { CopyFeedbackButton, React, button, codeStyle, h, layer, note, pane, quiet, subtle, toolbar, toolbarButton, useCopyFeedback } from './ui.js';
 
 const { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } = React;
 
-export function createFence({ useText, DiagramViewport, Fullscreen, revision, drafts, previewQueue }) {
+export function createFence({ useText, DiagramViewport, Fullscreen, revision, toolbarPreferences, drafts, previewQueue }) {
   return function Card({ code, children, sessionId, streaming, sidebar }) {
     const t = useText();
     const config = useSyncExternalStore(revision.subscribe, revision.snapshot);
+    const toolbarMode = useSyncExternalStore(toolbarPreferences.subscribe, toolbarPreferences.snapshot);
     const anchor = useRef(null);
     const [draftKey, setDraftKey] = useState(null);
     const editorId = useId();
@@ -26,6 +27,7 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, dr
     const [draft, setDraft] = useState(null);
     const [fullscreen, setFullscreen] = useState(false);
     const [feedback, setFeedback] = useState(null);
+    const copyFeedback = useCopyFeedback();
     const [exporting, setExporting] = useState(false);
     const [approved, setApproved] = useState(null);
     const source = draft ?? code;
@@ -117,9 +119,11 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, dr
     }
 
     async function copySource() {
+      copyFeedback.reset();
+      setFeedback(null);
       try {
         await copyText(source, anchor.current);
-        setFeedback({ message: 'copied' });
+        copyFeedback.announceCopied();
       } catch {
         setFeedback({ message: 'copyFailed', error: true });
       }
@@ -157,7 +161,7 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, dr
 
     const previewPanel = embedded => h('div', { style: embedded ? { ...pane, flex: '1 1 300px' } : undefined },
       staleWhileStreaming && h('div', { style: { padding: 8 } }, note(t('lastPreview'))),
-      (preview || (embedded && !isSidebar)) && h(DiagramViewport, { preview, embedded, onFullscreen: openFullscreen, isSidebar }),
+      (preview || (embedded && !isSidebar)) && h(DiagramViewport, { preview, embedded, toolbarMode, onFullscreen: openFullscreen, isSidebar }),
       !streaming && pending && h('div', { style: { padding: 8 } }, note(t(preview ? 'updating' : 'rendering'))));
     const backendPanel = isSidebar && !backend?.mode && view !== 'source' && h('div', {
       style: { display: 'grid', gap: 6, padding: 8, overflowWrap: 'anywhere' },
@@ -190,16 +194,18 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, dr
       style: streaming && !preview ? undefined : { ...pane, background: layer } },
       !streaming && h('div', { style: toolbar },
         h('div', { role: 'group', 'aria-label': 'PlantUML', style: { display: 'flex', gap: 4, flexWrap: 'wrap' } },
-          ['diagram', 'source', 'edit'].map(tab => button(t(tab), {
+          ['diagram', 'source', 'edit'].map(tab => toolbarButton(toolbarMode, t(tab), tab === 'source' ? 'code' : tab, {
             key: tab, ref: view === tab ? activeViewButton : undefined,
             'aria-pressed': view === tab, onClick: () => chooseView(tab),
           }, view === tab))),
         h('div', { style: { marginInlineStart: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 6 } },
-          button(t('copySource'), { onClick: () => { void copySource(); } }),
-          h(ExportMenu, { t, current, exporting, onExport: exportFile })),
+          h(CopyFeedbackButton, {
+            mode: toolbarMode, label: t(toolbarMode === 'icons' ? 'copySource' : 'copyShort'), copiedLabel: t('copiedShort'), announcement: t('copied'),
+            copied: copyFeedback.copied, onClick: () => { void copySource(); },
+          }),
+          h(ExportMenu, { t, current, exporting, toolbarMode, onExport: exportFile })),
         h('a', { ref: download, hidden: true })),
-      (feedback || exporting) && h('div', { style: { padding: '4px 8px' } },
-        note(t(exporting ? 'exporting' : feedback.message), feedback?.error)),
+      feedback && h('div', { style: { padding: '4px 8px' } }, note(t(feedback.message), feedback.error)),
       errorPanel,
       backendPanel,
       serverPanel,
@@ -219,7 +225,7 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, dr
             t(draftKey && canKeepDraft(code, source) ? 'sessionDraftHint' : 'draftHint'))),
         previewPanel(true)),
       fullscreen && preview && h(Fullscreen, {
-        preview, failed: Boolean(failure),
+        preview, toolbarMode, failed: Boolean(failure),
         status: streaming ? (staleWhileStreaming ? t('lastPreview') : null)
           : failure ? `${t(failure.message)} ${t('lastPreview')}` : !current ? t('updating') : null,
         close: () => setFullscreen(false),

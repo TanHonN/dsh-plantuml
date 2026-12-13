@@ -14,6 +14,7 @@ test('the published Client registers conversation fences, the Markdown action, a
   const code = await readFile(new URL(import.meta.resolve(`${PACKAGE_NAME}/client`)), 'utf8');
   let entry;
   runInNewContext(code, {
+    AbortController: globalThis.AbortController,
     window: { __ModuleLoader__: { load(value) { entry = value; } } },
     document: { createElement: () => ({}) },
   });

@@ -1,11 +1,11 @@
-import { React, button, h, layer, note, pane, toolbar } from './ui.js';
+import { React, button, h, layer, note, pane, toolbar, toolbarButton } from './ui.js';
 
 const { useEffect, useLayoutEffect, useRef, useState } = React;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 export function createViewport(useText) {
-  function DiagramViewport({ preview, fullscreen = false, embedded = false, onFullscreen, onClose, closeRef, isSidebar }) {
+  function DiagramViewport({ preview, fullscreen = false, embedded = false, toolbarMode = 'icons', onFullscreen, onClose, closeRef, isSidebar }) {
     const t = useText();
     const canvas = useRef(null);
     const position = useRef(null);
@@ -20,6 +20,7 @@ export function createViewport(useText) {
       ? Math.min(1, Math.max(1, size.width - 16) / preview.width, Math.max(1, size.height - 16) / preview.height)
       : 1;
     const scale = zoom ?? fit;
+    const zoomLabel = `${Math.round(scale * 100)}%`;
     const minZoom = Math.min(fit, 0.1);
     const width = Math.max(1, Math.round((preview?.width ?? 1) * scale));
     const height = Math.max(1, Math.round((preview?.height ?? 1) * scale));
@@ -139,17 +140,38 @@ export function createViewport(useText) {
       }
     }
 
+    const zoomOutButton = toolbarButton(toolbarMode, '−', 'zoomOut', {
+      'aria-label': t('zoomOut'), title: t('zoomOut'), disabled: !preview || scale <= minZoom,
+      onClick: () => adjust(scale / 1.25),
+    });
+    const zoomInButton = toolbarButton(toolbarMode, '+', 'zoomIn', {
+      'aria-label': t('zoomIn'), title: t('zoomIn'), disabled: !preview || scale >= 8,
+      onClick: () => adjust(scale * 1.25),
+    });
+    const fitButton = toolbarButton(toolbarMode, t(fullscreen ? 'fitWindow' : 'fitShort'), 'fit', {
+      'aria-label': t(fullscreen ? 'fitWindow' : 'fit'), title: t(fullscreen ? 'fitWindow' : 'fit'),
+      disabled: !preview, onClick: () => adjust(null),
+    });
+    const zoomPercentageButton = button(zoomLabel, {
+      'aria-label': `${zoomLabel}, ${t('resetZoom')}`,
+      title: t('resetZoom'),
+      disabled: !preview,
+      onClick: () => adjust(1),
+      style: {
+        boxSizing: 'border-box', height: 32, minWidth: 58, padding: '4px 8px',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      },
+    });
+
     return h(React.Fragment, null,
       h('div', { style: toolbar },
         embedded && h('strong', null, t('effectPreview')),
         h('div', { role: 'group', 'aria-label': t('preview'), style: { marginInlineStart: 'auto', display: 'flex', gap: 4, flexWrap: 'wrap' } },
-          button('−', { 'aria-label': t('zoomOut'), title: t('zoomOut'), disabled: !preview || scale <= minZoom, onClick: () => adjust(scale / 1.25) }),
-          button(t(fullscreen ? 'fitWindow' : 'fit'), { disabled: !preview, onClick: () => adjust(null) }),
-          button('+', { 'aria-label': t('zoomIn'), title: t('zoomIn'), disabled: !preview || scale >= 8, onClick: () => adjust(scale * 1.25) }),
           fullscreen
-            ? h(React.Fragment, null, button('100%', { title: t('actualSize'), 'aria-label': t('actualSize'), onClick: () => adjust(1) }),
-              button(t('closeFullscreen'), { onClick: onClose, ref: closeRef }))
-            : button(t('fullscreen'), { onClick: onFullscreen, disabled: !preview }))),
+            ? h(React.Fragment, null, zoomOutButton, zoomPercentageButton, zoomInButton, fitButton,
+              toolbarButton(toolbarMode, t('closeFullscreen'), 'fullscreenExit', { onClick: onClose, ref: closeRef }))
+            : h(React.Fragment, null, zoomOutButton, fitButton, zoomInButton,
+              toolbarButton(toolbarMode, t('fullscreen'), 'fullscreen', { onClick: onFullscreen, disabled: !preview })))),
       h('div', {
         ref: canvas, tabIndex: preview ? 0 : undefined, role: 'region', 'aria-label': t('preview'),
         onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerEnd,
@@ -172,7 +194,7 @@ export function createViewport(useText) {
         style: { display: 'block', width, height, maxWidth: 'none', maxHeight: 'none', userSelect: 'none', touchAction: isSidebar ? 'pan-y' : 'none' } }))));
   }
 
-  function Fullscreen({ preview, status, failed, close }) {
+  function Fullscreen({ preview, status, failed, close, toolbarMode = 'icons' }) {
     const t = useText();
     const dialog = useRef(null);
     const closeButton = useRef(null);
@@ -194,7 +216,7 @@ export function createViewport(useText) {
         width: 'min(96vw, 1800px)', height: '88vh', maxWidth: 'none', color: 'inherit', background: layer },
     }, h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
       status && h('div', { style: { padding: '6px 8px' } }, note(status, failed)),
-      h(DiagramViewport, { preview, fullscreen: true, onClose: close, closeRef: closeButton })));
+      h(DiagramViewport, { preview, fullscreen: true, toolbarMode, onClose: close, closeRef: closeButton })));
   }
 
   return { DiagramViewport, Fullscreen };

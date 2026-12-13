@@ -1,5 +1,5 @@
 import { copyText } from './clipboard.js';
-import { React, button, h, note, quiet } from './ui.js';
+import { React, CopyFeedbackButton, button, h, note, quiet, useCopyFeedback } from './ui.js';
 
 export function selectSourceLine(editor, line) {
   // A textarea normalizes line endings to LF, so derive offsets from its DOM value.
@@ -19,16 +19,19 @@ export function selectSourceLine(editor, line) {
 export function SyntaxDiagnostic({ t, diagnostic, source, onJump }) {
   const [includeSource, setIncludeSource] = React.useState(false);
   const [feedback, setFeedback] = React.useState(null);
+  const copyFeedback = useCopyFeedback();
   const disclosure = React.useRef(null);
   const { line, detail } = diagnostic ?? {};
   const location = line ? t('diagnosticLine', { line }) : t('diagnosticNoLine');
   const report = [`PlantUML [syntax]`, t('syntax'), location, detail].filter(Boolean).join('\n');
 
   async function copy() {
+    copyFeedback.reset();
+    setFeedback(null);
     try {
       const text = includeSource ? `${report}\n\n${t('editor')}\n${source}` : report;
       await copyText(text, disclosure.current);
-      setFeedback('diagnosticCopied');
+      copyFeedback.announceCopied();
     } catch {
       setFeedback('diagnosticCopyFailed');
     }
@@ -44,6 +47,9 @@ export function SyntaxDiagnostic({ t, diagnostic, source, onJump }) {
         h('label', { style: { ...quiet, display: 'flex', alignItems: 'center', gap: 6 } },
           h('input', { type: 'checkbox', checked: includeSource, onChange: event => setIncludeSource(event.target.checked) }),
           t('includeSource')),
-        button(t('copyDiagnostic'), { onClick: () => { void copy(); } }),
-        feedback && note(t(feedback), feedback === 'diagnosticCopyFailed'))));
+        h(CopyFeedbackButton, {
+          label: t('copyDiagnostic'), copiedLabel: t('diagnosticCopiedShort'), announcement: t('diagnosticCopied'),
+          copied: copyFeedback.copied, onClick: () => { void copy(); },
+        }),
+        feedback && note(t(feedback), true))));
 }

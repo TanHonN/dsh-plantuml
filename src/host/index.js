@@ -16,6 +16,7 @@ export const Config = Schema.object({
   jarPath: Schema.string().default('').volatile(),
   serverUrl: Schema.string().default('').volatile(),
   sidebarAutoServerUrl: Schema.string().default('').volatile(),
+  toolbarMode: Schema.union(['icons', 'text']).default('icons').volatile(),
   appearance: Schema.object({
     theme: Schema.union(['default', 'light', 'dark']).default(DEFAULT_APPEARANCE.theme),
     drawing: Schema.union(['standard', 'handwritten']).default(DEFAULT_APPEARANCE.drawing),
@@ -72,6 +73,7 @@ function savedFields(config) {
   return {
     mode: config.mode ?? 'auto', jarPath: config.jarPath ?? '', serverUrl: config.serverUrl ?? '',
     sidebarAutoServerUrl: config.sidebarAutoServerUrl ?? '',
+    toolbarMode: config.toolbarMode ?? 'icons',
     appearance: { ...DEFAULT_APPEARANCE, ...config.appearance },
     promptEnabled: config.promptEnabled ?? true, promptText: config.promptText ?? '',
   };
@@ -88,6 +90,12 @@ function validatePrompt(draft) {
     config.promptText = !draft.promptText.trim() || draft.promptText === DEFAULT_PROMPT ? '' : draft.promptText;
   }
   return config;
+}
+
+function validateToolbarMode(saved, draft) {
+  const mode = Object.hasOwn(draft, 'toolbarMode') ? draft.toolbarMode : saved.toolbarMode;
+  if (!['icons', 'text'].includes(mode)) throw new RenderError('bad_toolbar_mode');
+  return mode;
 }
 
 function validateRenderDraft(draft) {
@@ -116,15 +124,17 @@ function sameRenderSettings(a, b) {
 
 function sameSettings(a, b) {
   return sameRenderSettings(a, b)
-    && a.promptEnabled === (b.promptEnabled ?? true) && a.promptText === (b.promptText ?? '');
+    && a.promptEnabled === (b.promptEnabled ?? true) && a.promptText === (b.promptText ?? '')
+    && a.toolbarMode === (b.toolbarMode ?? a.toolbarMode);
 }
 
 function prepareSettingsEdit(saved, draft) {
-  // Users can adjust the prompt even if their saved renderer cannot be used.
+  // Users can adjust the prompt and toolbar without a usable renderer.
   const render = sameRenderSettings(saved, draft ?? {}) ? null : validateRenderDraft(draft);
   const prompt = validatePrompt(draft);
+  const toolbarMode = validateToolbarMode(saved, draft);
   return current => {
-    const updated = { ...current, ...prompt };
+    const updated = { ...current, ...prompt, toolbarMode };
     if (render) {
       delete updated.jarPath;
       delete updated.serverUrl;
@@ -171,6 +181,7 @@ export function apply(ctx, config) {
     jarPath: config.jarPath.get(),
     serverUrl: config.serverUrl.get(),
     sidebarAutoServerUrl: config.sidebarAutoServerUrl.get(),
+    toolbarMode: config.toolbarMode.get(),
     appearance: config.appearance.get(),
     promptEnabled: config.promptEnabled.get(),
     promptText: config.promptText.get(),
@@ -180,18 +191,17 @@ export function apply(ctx, config) {
     let running = 0;
     let saving = false;
     const unregister = ctx.webServer.register({
-      kind: 'exact', path: API,
-      async handler(req, res) {
-        const admission = ctx.connection.admit(req);
-        if ('rejection' in admission || admission.peer.principal.kind !== 'owner'
+      kind: 'exact', path: API, auth: 'required',
+      async handler(req, res, peer) {
+        if (!peer || peer.principal.kind !== 'owner'
           || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
           req.resume();
-          return send(res, admission.rejection ?? 403, { error: 'denied' });
+          return send(res, 403, { error: 'denied' });
         }
         const disconnect = new AbortController();
         const onClose = () => disconnect.abort();
         res.once('close', onClose);
-        const signal = AbortSignal.any([disconnect.signal, lifetime.signal, admission.peer.signal]);
+        const signal = AbortSignal.any([disconnect.signal, lifetime.signal, peer.signal]);
         try {
           if (req.method === 'GET') return send(res, 200, await status(read(), writable, defaultPrompt));
           if (req.method !== 'POST') {
