@@ -317,6 +317,8 @@ window.__ModuleLoader__.load({
       icons: "Icons",
       text: "Text",
       rendering: "Rendering PlantUML\u2026",
+      streaming: "Generating PlantUML diagram\u2026",
+      waitingPreview: "Preview will render when you scroll near it.",
       title: "PlantUML rendering",
       mode: "Rendering mode",
       modeHint: "Choose how PlantUML diagrams are rendered.",
@@ -443,6 +445,8 @@ window.__ModuleLoader__.load({
       icons: "\u56FE\u6807",
       text: "\u6587\u5B57",
       rendering: "\u6B63\u5728\u6E32\u67D3 PlantUML\u2026",
+      streaming: "\u6B63\u5728\u751F\u6210 PlantUML \u56FE\u2026",
+      waitingPreview: "\u6EDA\u52A8\u5230\u56FE\u5757\u9644\u8FD1\u65F6\u5F00\u59CB\u6E32\u67D3\u3002",
       title: "PlantUML \u6E32\u67D3",
       mode: "\u6E32\u67D3\u65B9\u5F0F",
       modeHint: "\u9009\u62E9\u7528\u4E8E\u6E32\u67D3 PlantUML \u56FE\u8868\u7684\u65B9\u5F0F\u3002",
@@ -717,6 +721,13 @@ window.__ModuleLoader__.load({
       if (streaming) return early?.config === config ? early.source : null;
       return early?.config === config && source.trimEnd() === early.source ? early.source : source;
     }
+    function previewPlaceholderState({ preview, failure, streaming, pending, visible, enabled: enabled2 }) {
+      if (preview) return null;
+      if (failure) return "failed";
+      if (streaming) return "streaming";
+      if (pending) return "rendering";
+      return enabled2 && !visible ? "waiting" : null;
+    }
 
     // src/client/ui.js
     var React = __toESM(require("react"), 1);
@@ -820,7 +831,7 @@ window.__ModuleLoader__.load({
         style: { ...iconButtonStyle, ...props.style }
       }, selected);
     }
-    function CopyFeedbackButton({ mode = "text", label, copiedLabel, announcement, copied, onClick }) {
+    function CopyFeedbackButton({ mode = "text", label, copiedLabel, announcement, copied, onClick, disabled = false }) {
       const iconOnly = mode === "icons";
       const buttonLabel = iconOnly ? copied ? statusIcon("success") : toolbarIcon("copy") : h(
         "span",
@@ -844,6 +855,7 @@ window.__ModuleLoader__.load({
         null,
         button(buttonLabel, {
           onClick,
+          disabled,
           ...iconOnly && { title: copied ? copiedLabel : label, "aria-label": copied ? copiedLabel : label },
           style: {
             ...iconOnly && iconButtonStyle,
@@ -917,7 +929,7 @@ window.__ModuleLoader__.load({
 
     // src/client/card-preview.js
     var { useEffect: useEffect2, useState: useState2 } = React;
-    function useCardPreview({ anchor, code: code2, draft, streaming, config, enabled, previewQueue: previewQueue2, action, serverUrl }) {
+    function useCardPreview({ anchor, code: code2, draft, streaming, config, enabled: enabled2, previewQueue: previewQueue2, action, serverUrl }) {
       const [visible, setVisible] = useState2(typeof IntersectionObserver === "undefined");
       const [nearViewport, setNearViewport] = useState2(typeof IntersectionObserver === "undefined");
       const [early, setEarly] = useState2(null);
@@ -928,7 +940,7 @@ window.__ModuleLoader__.load({
       const requested = (item) => item && item.config === config && item.code === renderSource && item.attempt === attempt;
       const current = requested(preview) ? preview : null;
       const failure = requested(error) ? error : null;
-      const pending = visible && renderSource !== null && enabled && !current && !failure;
+      const pending = visible && renderSource !== null && enabled2 && !current && !failure;
       useEffect2(() => {
         if (!streaming || !nearViewport || early) return;
         const complete = completedStreamingSource(code2);
@@ -1092,7 +1104,7 @@ window.__ModuleLoader__.load({
     var { useId, useLayoutEffect, useRef: useRef2 } = React;
     var INSET = 8;
     var GAP = 4;
-    function ExportMenu({ t, current, exporting, toolbarMode = "icons", onExport }) {
+    function ExportMenu({ t, current, exporting, toolbarMode = "icons", onExport, disabled = false }) {
       const id = useId();
       const trigger = useRef2(null);
       const panel = useRef2(null);
@@ -1145,11 +1157,11 @@ window.__ModuleLoader__.load({
         };
       }, []);
       function option({ label, format, available }) {
-        const disabled = exporting || !available;
+        const optionDisabled = disabled || exporting || !available;
         return h("button", {
           key: format,
           type: "button",
-          disabled,
+          disabled: optionDisabled,
           onClick: () => {
             panel.current.hidePopover();
             trigger.current.focus({ preventScroll: true });
@@ -1165,8 +1177,8 @@ window.__ModuleLoader__.load({
             color: "inherit",
             background: "transparent",
             font: "inherit",
-            cursor: disabled ? "default" : "pointer",
-            opacity: disabled ? 0.55 : 1
+            cursor: optionDisabled ? "default" : "pointer",
+            opacity: optionDisabled ? 0.55 : 1
           }
         }, t(label));
       }
@@ -1203,7 +1215,7 @@ window.__ModuleLoader__.load({
         button(triggerLabel, {
           ref: trigger,
           popoverTarget: id,
-          disabled: exporting,
+          disabled: disabled || exporting,
           "aria-busy": exporting,
           "aria-label": t(exporting ? "exportingShort" : "export"),
           title: iconOnly ? t("export") : void 0,
@@ -1396,12 +1408,24 @@ window.__ModuleLoader__.load({
           viewChosen.current = true;
           setFullscreen(true);
         }
+        const placeholderState = previewPlaceholderState({ preview, failure, streaming, pending, visible, enabled });
+        const loadingPreview = placeholderState === "waiting" || placeholderState === "streaming" || placeholderState === "rendering";
+        const failedPreview = placeholderState === "failed";
         const previewPanel = (embedded) => h(
           "div",
           { style: embedded ? { ...pane, flex: "1 1 300px" } : void 0 },
           staleWhileStreaming && h("div", { style: { padding: 8 } }, note(t("lastPreview"))),
-          (preview || embedded && !isSidebar) && h(DiagramViewport, { preview, embedded, toolbarMode, onFullscreen: openFullscreen, isSidebar }),
-          !streaming && pending && h("div", { style: { padding: 8 } }, note(t(preview ? "updating" : "rendering")))
+          (preview || embedded && !isSidebar || loadingPreview || failedPreview) && h(DiagramViewport, {
+            preview,
+            embedded,
+            toolbarMode,
+            onFullscreen: openFullscreen,
+            isSidebar,
+            loading: placeholderState === "streaming" || placeholderState === "rendering",
+            placeholder: failedPreview ? t(failure.message) : placeholderState === "waiting" ? t("waitingPreview") : placeholderState === "streaming" ? t("streaming") : placeholderState === "rendering" ? t("rendering") : null,
+            failed: failedPreview
+          }),
+          !streaming && pending && preview && h("div", { style: { padding: 8 } }, note(t("updating")))
         );
         const backendPanel = isSidebar && !backend?.mode && view !== "source" && h("div", {
           style: { display: "grid", gap: 6, padding: 8, overflowWrap: "anywhere" }
@@ -1445,9 +1469,9 @@ window.__ModuleLoader__.load({
             ref: anchor,
             "aria-label": "PlantUML",
             "data-dsh-plantuml-sidebar-card": sidebar ? "" : void 0,
-            style: streaming && !preview ? void 0 : { ...pane, background: layer }
+            style: { ...pane, background: layer }
           },
-          !streaming && h(
+          (!streaming || !sidebar) && h(
             "div",
             { style: toolbar },
             h(
@@ -1469,11 +1493,12 @@ window.__ModuleLoader__.load({
                 copiedLabel: t("copiedShort"),
                 announcement: t("copied"),
                 copied: copyFeedback.copied,
+                disabled: streaming,
                 onClick: () => {
                   void copySource();
                 }
               }),
-              h(ExportMenu, { t, current, exporting, toolbarMode, onExport: exportFile })
+              h(ExportMenu, { t, current, exporting, toolbarMode, disabled: streaming, onExport: exportFile })
             ),
             h("a", { ref: download, hidden: true })
           ),
@@ -1485,8 +1510,8 @@ window.__ModuleLoader__.load({
           view === "diagram" && h(
             "div",
             { ref: diagramContent },
-            (visible || preview) && previewPanel(false),
-            !preview && codeView()
+            (visible || preview || loadingPreview || failedPreview) && previewPanel(false),
+            !preview && !loadingPreview && !failedPreview && codeView()
           ),
           view === "edit" && h(
             "div",
@@ -1769,7 +1794,7 @@ window.__ModuleLoader__.load({
           })
         );
       }
-      function PromptSettings({ available, enabled, text: text4, disabled, inputId, update, canRestore, restorePrompt }) {
+      function PromptSettings({ available, enabled: enabled2, text: text4, disabled, inputId, update, canRestore, restorePrompt }) {
         const t = useText();
         const textId = `${inputId}-prompt`;
         const enabledId = `${inputId}-prompt-enabled`;
@@ -1782,7 +1807,7 @@ window.__ModuleLoader__.load({
         }, t("promptEnabled"), h("input", {
           id: enabledId,
           type: "checkbox",
-          checked: enabled,
+          checked: enabled2,
           disabled,
           "aria-describedby": hintId,
           onChange: (event) => update("promptEnabled", event.target.checked)
@@ -1807,7 +1832,7 @@ window.__ModuleLoader__.load({
               h("label", { htmlFor: textId, style: { fontWeight: 500 } }, t("promptText")),
               button(t("restorePrompt"), {
                 type: "button",
-                disabled: disabled || !enabled || !canRestore,
+                disabled: disabled || !enabled2 || !canRestore,
                 onClick: restorePrompt
               })
             ),
@@ -1815,7 +1840,7 @@ window.__ModuleLoader__.load({
               id: textId,
               value: text4,
               rows: 3,
-              disabled: disabled || !enabled,
+              disabled: disabled || !enabled2,
               style: { ...fieldStyle, width: "100%", boxSizing: "border-box", resize: "vertical" },
               "aria-describedby": textHintId,
               onChange: (event) => update("promptText", event.target.value)
@@ -9286,7 +9311,19 @@ window.__ModuleLoader__.load({
     var { useEffect: useEffect6, useLayoutEffect: useLayoutEffect4, useRef: useRef6, useState: useState6 } = React;
     var clamp = (value, min, max) => Math.max(min, Math.min(value, max));
     function createViewport(useText) {
-      function DiagramViewport({ preview, fullscreen = false, embedded = false, toolbarMode = "icons", onFullscreen, onClose, closeRef, isSidebar }) {
+      function DiagramViewport({
+        preview,
+        fullscreen = false,
+        embedded = false,
+        toolbarMode = "icons",
+        onFullscreen,
+        onClose,
+        closeRef,
+        isSidebar,
+        loading = false,
+        placeholder = null,
+        failed = false
+      }) {
         const t = useText();
         const canvas = useRef6(null);
         const position2 = useRef6(null);
@@ -9443,6 +9480,7 @@ window.__ModuleLoader__.load({
             justifyContent: "center"
           }
         });
+        const hasPlaceholder = loading || placeholder;
         return h(
           React.Fragment,
           null,
@@ -9471,45 +9509,67 @@ window.__ModuleLoader__.load({
               )
             )
           ),
-          h("div", {
-            ref: canvas,
-            tabIndex: preview ? 0 : void 0,
-            role: "region",
-            "aria-label": t("preview"),
-            onPointerDown: pointerDown,
-            onPointerMove: pointerMove,
-            onPointerUp: pointerEnd,
-            onPointerCancel: pointerEnd,
-            onLostPointerCapture: pointerEnd,
-            onDoubleClick: (event) => {
-              if (!event.nativeEvent.sourceCapabilities?.firesTouchEvents && performance.now() - lastTouchZoom.current > 350) {
-                toggleZoom(event);
+          h(
+            "div",
+            {
+              ref: canvas,
+              tabIndex: preview ? 0 : void 0,
+              role: "region",
+              "aria-label": t("preview"),
+              onPointerDown: pointerDown,
+              onPointerMove: pointerMove,
+              onPointerUp: pointerEnd,
+              onPointerCancel: pointerEnd,
+              onLostPointerCapture: pointerEnd,
+              onDoubleClick: (event) => {
+                if (!event.nativeEvent.sourceCapabilities?.firesTouchEvents && performance.now() - lastTouchZoom.current > 350) {
+                  toggleZoom(event);
+                }
+              },
+              style: {
+                height: fullscreen ? void 0 : "clamp(210px, 44vh, 430px)",
+                flex: fullscreen ? "1 1 0" : void 0,
+                minHeight: 0,
+                overflow: "auto",
+                position: "relative",
+                background: layer,
+                cursor: dragging ? "grabbing" : preview && overflow ? "grab" : void 0,
+                touchAction: preview ? fullscreen ? "none" : "pan-y" : void 0
               }
             },
-            style: {
-              height: fullscreen ? void 0 : "clamp(210px, 44vh, 430px)",
-              flex: fullscreen ? "1 1 0" : void 0,
-              minHeight: 0,
-              overflow: "auto",
-              background: layer,
-              cursor: dragging ? "grabbing" : preview && overflow ? "grab" : void 0,
-              touchAction: preview ? fullscreen ? "none" : "pan-y" : void 0
-            }
-          }, preview && h("div", {
-            style: {
-              display: "grid",
-              placeItems: "center",
-              boxSizing: "content-box",
-              padding: 8,
-              width: `max(calc(100% - 16px), ${width}px)`,
-              height: `max(calc(100% - 16px), ${height}px)`
-            }
-          }, h("img", {
-            src: preview.url,
-            alt: t("preview"),
-            draggable: false,
-            style: { display: "block", width, height, maxWidth: "none", maxHeight: "none", userSelect: "none", touchAction: isSidebar ? "pan-y" : "none" }
-          })))
+            preview && h("div", {
+              style: {
+                display: "grid",
+                placeItems: "center",
+                boxSizing: "content-box",
+                padding: 8,
+                width: `max(calc(100% - 16px), ${width}px)`,
+                height: `max(calc(100% - 16px), ${height}px)`
+              }
+            }, h("img", {
+              src: preview.url,
+              alt: t("preview"),
+              draggable: false,
+              style: { display: "block", width, height, maxWidth: "none", maxHeight: "none", userSelect: "none", touchAction: isSidebar ? "pan-y" : "none" }
+            })),
+            hasPlaceholder && h("div", {
+              role: failed ? "alert" : "status",
+              "aria-live": failed ? void 0 : "polite",
+              "aria-busy": loading || void 0,
+              style: {
+                position: "absolute",
+                inset: 0,
+                display: "grid",
+                placeItems: "center",
+                alignContent: "center",
+                gap: 8,
+                padding: 16,
+                textAlign: "center",
+                pointerEvents: "none",
+                color: failed ? "var(--dsw-alias-state-error-primary)" : "var(--dsw-alias-label-secondary)"
+              }
+            }, loading && statusIcon("loading"), h("span", null, placeholder || t("rendering")))
+          )
         );
       }
       function Fullscreen({ preview, status, failed, close, toolbarMode = "icons" }) {

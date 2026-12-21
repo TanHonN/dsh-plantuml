@@ -4,6 +4,7 @@ import { useCardPreview } from './card-preview.js';
 import { cardDraftKey, canKeepDraft } from './drafts.js';
 import { selectSourceLine, SyntaxDiagnostic } from './diagnostics.js';
 import { ExportMenu } from './export-menu.js';
+import { previewPlaceholderState } from './streaming.js';
 import { CopyFeedbackButton, React, button, codeStyle, h, layer, note, pane, quiet, subtle, toolbar, toolbarButton, useCopyFeedback } from './ui.js';
 
 const { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } = React;
@@ -159,10 +160,20 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
       setFullscreen(true);
     }
 
+    // Keep streaming in the final card's fixed viewport; source remains available through Code/Edit.
+    const placeholderState = previewPlaceholderState({ preview, failure, streaming, pending, visible, enabled });
+    const loadingPreview = placeholderState === 'waiting' || placeholderState === 'streaming' || placeholderState === 'rendering';
+    const failedPreview = placeholderState === 'failed';
     const previewPanel = embedded => h('div', { style: embedded ? { ...pane, flex: '1 1 300px' } : undefined },
       staleWhileStreaming && h('div', { style: { padding: 8 } }, note(t('lastPreview'))),
-      (preview || (embedded && !isSidebar)) && h(DiagramViewport, { preview, embedded, toolbarMode, onFullscreen: openFullscreen, isSidebar }),
-      !streaming && pending && h('div', { style: { padding: 8 } }, note(t(preview ? 'updating' : 'rendering'))));
+      (preview || (embedded && !isSidebar) || loadingPreview || failedPreview) && h(DiagramViewport, {
+        preview, embedded, toolbarMode, onFullscreen: openFullscreen, isSidebar,
+        loading: placeholderState === 'streaming' || placeholderState === 'rendering',
+        placeholder: failedPreview ? t(failure.message) : placeholderState === 'waiting' ? t('waitingPreview')
+          : placeholderState === 'streaming' ? t('streaming') : placeholderState === 'rendering' ? t('rendering') : null,
+        failed: failedPreview,
+      }),
+      !streaming && pending && preview && h('div', { style: { padding: 8 } }, note(t('updating'))));
     const backendPanel = isSidebar && !backend?.mode && view !== 'source' && h('div', {
       style: { display: 'grid', gap: 6, padding: 8, overflowWrap: 'anywhere' },
     }, backend?.error ? h(React.Fragment, null, note(t(backend.error), true),
@@ -191,8 +202,8 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
       }, source);
 
     return h('section', { ref: anchor, 'aria-label': 'PlantUML', 'data-dsh-plantuml-sidebar-card': sidebar ? '' : undefined,
-      style: streaming && !preview ? undefined : { ...pane, background: layer } },
-      !streaming && h('div', { style: toolbar },
+      style: { ...pane, background: layer } },
+      (!streaming || !sidebar) && h('div', { style: toolbar },
         h('div', { role: 'group', 'aria-label': 'PlantUML', style: { display: 'flex', gap: 4, flexWrap: 'wrap' } },
           ['diagram', 'source', 'edit'].map(tab => toolbarButton(toolbarMode, t(tab), tab === 'source' ? 'code' : tab, {
             key: tab, ref: view === tab ? activeViewButton : undefined,
@@ -201,9 +212,9 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
         h('div', { style: { marginInlineStart: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 6 } },
           h(CopyFeedbackButton, {
             mode: toolbarMode, label: t(toolbarMode === 'icons' ? 'copySource' : 'copyShort'), copiedLabel: t('copiedShort'), announcement: t('copied'),
-            copied: copyFeedback.copied, onClick: () => { void copySource(); },
+            copied: copyFeedback.copied, disabled: streaming, onClick: () => { void copySource(); },
           }),
-          h(ExportMenu, { t, current, exporting, toolbarMode, onExport: exportFile })),
+          h(ExportMenu, { t, current, exporting, toolbarMode, disabled: streaming, onExport: exportFile })),
         h('a', { ref: download, hidden: true })),
       feedback && h('div', { style: { padding: '4px 8px' } }, note(t(feedback.message), feedback.error)),
       errorPanel,
@@ -211,8 +222,8 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
       serverPanel,
       view === 'source' && codeView(),
       view === 'diagram' && h('div', { ref: diagramContent },
-        (visible || preview) && previewPanel(false),
-        !preview && codeView()),
+        (visible || preview || loadingPreview || failedPreview) && previewPanel(false),
+        !preview && !loadingPreview && !failedPreview && codeView()),
       view === 'edit' && h('div', { style: { padding: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 } },
         h('div', { style: { ...pane, flex: '1 1 300px' } },
           h('div', { style: toolbar }, h('label', { htmlFor: editorId, style: { fontWeight: 600 } }, t('editor')),

@@ -5,7 +5,7 @@ const { useId, useLayoutEffect, useRef } = React;
 const INSET = 8;
 const GAP = 4;
 
-export function ExportMenu({ t, current, exporting, toolbarMode = 'icons', onExport }) {
+export function ExportMenu({ t, current, exporting, toolbarMode = 'icons', onExport, disabled = false }) {
   const id = useId();
   const trigger = useRef(null);
   const panel = useRef(null);
@@ -67,9 +67,9 @@ export function ExportMenu({ t, current, exporting, toolbarMode = 'icons', onExp
   }, []);
 
   function option({ label, format, available }) {
-    const disabled = exporting || !available;
+    const optionDisabled = disabled || exporting || !available;
     return h('button', {
-      key: format, type: 'button', disabled,
+      key: format, type: 'button', disabled: optionDisabled,
       onClick: () => {
         panel.current.hidePopover();
         trigger.current.focus({ preventScroll: true });
@@ -77,8 +77,8 @@ export function ExportMenu({ t, current, exporting, toolbarMode = 'icons', onExp
       },
       style: {
         display: 'block', width: '100%', textAlign: 'start', padding: '7px 9px', border: 0, borderRadius: 4,
-        color: 'inherit', background: 'transparent', font: 'inherit', cursor: disabled ? 'default' : 'pointer',
-        opacity: disabled ? 0.55 : 1,
+        color: 'inherit', background: 'transparent', font: 'inherit', cursor: optionDisabled ? 'default' : 'pointer',
+        opacity: optionDisabled ? 0.55 : 1,
       },
     }, t(label));
   }
@@ -103,7 +103,7 @@ export function ExportMenu({ t, current, exporting, toolbarMode = 'icons', onExp
 
   return h(React.Fragment, null,
     button(triggerLabel, {
-      ref: trigger, popoverTarget: id, disabled: exporting, 'aria-busy': exporting,
+      ref: trigger, popoverTarget: id, disabled: disabled || exporting, 'aria-busy': exporting,
       'aria-label': t(exporting ? 'exportingShort' : 'export'), title: iconOnly ? t('export') : undefined,
       style: iconOnly ? { ...iconButtonStyle, width: 46, minWidth: 46, flex: '0 0 46px', gap: 2 }
         : { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap' },

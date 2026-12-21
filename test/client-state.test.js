@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { createDraftStore } from '../src/client/drafts.js';
 import { createPreviewQueue } from '../src/client/preview-queue.js';
-import { completedStreamingSource, requestedPreviewSource } from '../src/client/streaming.js';
+import { completedStreamingSource, previewPlaceholderState, requestedPreviewSource } from '../src/client/streaming.js';
 
 test('the preview queue keeps two renders active and skips cancelled work', async () => {
   const enqueue = createPreviewQueue(2);
@@ -83,4 +83,19 @@ test('the stream and final fence share one render key until settings or source c
   assert.equal(requestedPreviewSource(changed, false, early, config), changed);
   assert.equal(requestedPreviewSource(changed, true, early, config + 1), null);
   assert.equal(requestedPreviewSource(changed, false, early, config + 1), changed);
+});
+
+test('offscreen diagrams keep a placeholder until they enter the render margin', () => {
+  const offscreen = { preview: null, failure: null, streaming: false, pending: false, visible: false, enabled: true };
+  assert.equal(previewPlaceholderState(offscreen), 'waiting');
+  assert.equal(previewPlaceholderState({ ...offscreen, visible: true, pending: true }), 'rendering');
+  assert.equal(previewPlaceholderState({ ...offscreen, visible: true }), null);
+  assert.equal(previewPlaceholderState({ ...offscreen, preview: { url: 'blob:preview' } }), null);
+});
+
+test('placeholder status distinguishes active streams, failures, and disabled views', () => {
+  const offscreen = { preview: null, failure: null, streaming: false, pending: false, visible: false, enabled: true };
+  assert.equal(previewPlaceholderState({ ...offscreen, streaming: true }), 'streaming');
+  assert.equal(previewPlaceholderState({ ...offscreen, visible: true, failure: { message: 'syntax' } }), 'failed');
+  assert.equal(previewPlaceholderState({ ...offscreen, enabled: false }), null);
 });

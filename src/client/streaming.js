@@ -14,3 +14,11 @@ export function requestedPreviewSource(source, streaming, early, config) {
   // Fence completion can remove a trailing newline without changing the diagram.
   return early?.config === config && source.trimEnd() === early.source ? early.source : source;
 }
+
+export function previewPlaceholderState({ preview, failure, streaming, pending, visible, enabled }) {
+  if (preview) return null;
+  if (failure) return 'failed';
+  if (streaming) return 'streaming';
+  if (pending) return 'rendering';
+  return enabled && !visible ? 'waiting' : null;
+}

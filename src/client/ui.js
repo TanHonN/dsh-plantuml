@@ -77,7 +77,7 @@ function toolbarButton(mode, label, icon, props = {}, selected = false) {
     style: { ...iconButtonStyle, ...props.style },
   }, selected);
 }
-function CopyFeedbackButton({ mode = 'text', label, copiedLabel, announcement, copied, onClick }) {
+function CopyFeedbackButton({ mode = 'text', label, copiedLabel, announcement, copied, onClick, disabled = false }) {
   const iconOnly = mode === 'icons';
   const buttonLabel = iconOnly
     ? (copied ? statusIcon('success') : toolbarIcon('copy'))
@@ -94,6 +94,7 @@ function CopyFeedbackButton({ mode = 'text', label, copiedLabel, announcement, c
   return h(React.Fragment, null,
     button(buttonLabel, {
       onClick,
+      disabled,
       ...(iconOnly && { title: copied ? copiedLabel : label, 'aria-label': copied ? copiedLabel : label }),
       style: {
         ...(iconOnly && iconButtonStyle),

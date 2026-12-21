@@ -1,11 +1,12 @@
-import { React, button, h, layer, note, pane, toolbar, toolbarButton } from './ui.js';
+import { React, button, h, layer, note, pane, statusIcon, toolbar, toolbarButton } from './ui.js';
 
 const { useEffect, useLayoutEffect, useRef, useState } = React;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 export function createViewport(useText) {
-  function DiagramViewport({ preview, fullscreen = false, embedded = false, toolbarMode = 'icons', onFullscreen, onClose, closeRef, isSidebar }) {
+  function DiagramViewport({ preview, fullscreen = false, embedded = false, toolbarMode = 'icons', onFullscreen, onClose, closeRef, isSidebar,
+    loading = false, placeholder = null, failed = false }) {
     const t = useText();
     const canvas = useRef(null);
     const position = useRef(null);
@@ -163,6 +164,7 @@ export function createViewport(useText) {
       },
     });
 
+    const hasPlaceholder = loading || placeholder;
     return h(React.Fragment, null,
       h('div', { style: toolbar },
         embedded && h('strong', null, t('effectPreview')),
@@ -183,7 +185,7 @@ export function createViewport(useText) {
         },
         style: {
           height: fullscreen ? undefined : 'clamp(210px, 44vh, 430px)', flex: fullscreen ? '1 1 0' : undefined,
-          minHeight: 0, overflow: 'auto', background: layer,
+          minHeight: 0, overflow: 'auto', position: 'relative', background: layer,
           cursor: dragging ? 'grabbing' : preview && overflow ? 'grab' : undefined,
           touchAction: preview ? (fullscreen ? 'none' : 'pan-y') : undefined,
         },
@@ -191,7 +193,15 @@ export function createViewport(useText) {
         style: { display: 'grid', placeItems: 'center', boxSizing: 'content-box', padding: 8,
           width: `max(calc(100% - 16px), ${width}px)`, height: `max(calc(100% - 16px), ${height}px)` },
       }, h('img', { src: preview.url, alt: t('preview'), draggable: false,
-        style: { display: 'block', width, height, maxWidth: 'none', maxHeight: 'none', userSelect: 'none', touchAction: isSidebar ? 'pan-y' : 'none' } }))));
+        style: { display: 'block', width, height, maxWidth: 'none', maxHeight: 'none', userSelect: 'none', touchAction: isSidebar ? 'pan-y' : 'none' } })),
+      hasPlaceholder && h('div', {
+        role: failed ? 'alert' : 'status', 'aria-live': failed ? undefined : 'polite', 'aria-busy': loading || undefined,
+        style: {
+          position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', alignContent: 'center', gap: 8,
+          padding: 16, textAlign: 'center', pointerEvents: 'none', color: failed
+            ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-secondary)',
+        },
+      }, loading && statusIcon('loading'), h('span', null, placeholder || t('rendering')))));
   }
 
   function Fullscreen({ preview, status, failed, close, toolbarMode = 'icons' }) {
