@@ -1,0 +1,126 @@
+name: Publish npm package from GitHub Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub Release tag to publish or retry (for example, v0.1.4)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # Manual retries are allowed only from main; release events use GitHub's published release.
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Set up Node.js for npm trusted publishing
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.x'
+
+      - name: Install npm CLI with trusted publishing support
+        run: npm install --global npm@11.5.1
+
+      - name: Download and validate the published Release asset
+        id: asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Refusing non-stable or malformed release tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          version="${RELEASE_TAG#v}"
+          asset="dsh-plantuml-${version}.tgz"
+
+          release_json="$RUNNER_TEMP/release.json"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" > "$release_json"
+          RELEASE_JSON="$release_json" EXPECTED_TAG="$RELEASE_TAG" node --input-type=module -e '
+            import fs from "node:fs";
+            const release = JSON.parse(fs.readFileSync(process.env.RELEASE_JSON, "utf8"));
+            if (release.tag_name !== process.env.EXPECTED_TAG || release.draft || release.prerelease) {
+              throw new Error("The selected tag is not a published stable GitHub Release.");
+            }
+          '
+
+          release_dir="$RUNNER_TEMP/release"
+          mkdir -p "$release_dir"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$release_dir"
+          archive="$release_dir/$asset"
+          test -s "$archive"
+          tar -xOzf "$archive" package/package.json > "$RUNNER_TEMP/package.json"
+          PACKAGE_MANIFEST="$RUNNER_TEMP/package.json" EXPECTED_VERSION="$version" node --input-type=module -e '
+            import fs from "node:fs";
+            const manifest = JSON.parse(fs.readFileSync(process.env.PACKAGE_MANIFEST, "utf8"));
+            if (manifest.name !== "@tanhonn/dsh-plantuml" || manifest.version !== process.env.EXPECTED_VERSION) {
+              throw new Error(`Release asset contains ${manifest.name}@${manifest.version}; expected @tanhonn/dsh-plantuml@${process.env.EXPECTED_VERSION}.`);
+            }
+          '
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the exact Release asset to npm
+        env:
+          ARCHIVE: ${{ steps.asset.outputs.archive }}
+          VERSION: ${{ steps.asset.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          metadata="$RUNNER_TEMP/npm-version.json"
+          registry_url="https://registry.npmjs.org/%40tanhonn%2Fdsh-plantuml/${VERSION}"
+          expected_integrity="sha512-$(node --input-type=module -e '
+            import { createHash } from "node:crypto";
+            import fs from "node:fs";
+            process.stdout.write(createHash("sha512").update(fs.readFileSync(process.env.ARCHIVE)).digest("base64"));
+          ')"
+
+          status="$(curl --silent --show-error --location --output "$metadata" --write-out '%{http_code}' "$registry_url")"
+          if [[ "$status" == 200 ]]; then
+            published_integrity="$(METADATA="$metadata" node --input-type=module -e '
+              import fs from "node:fs";
+              const version = JSON.parse(fs.readFileSync(process.env.METADATA, "utf8"));
+              process.stdout.write(version.dist?.integrity ?? "");
+            ')"
+            if [[ "$published_integrity" != "$expected_integrity" ]]; then
+              echo "npm already has @tanhonn/dsh-plantuml@${VERSION} with a different integrity; refusing to overwrite." >&2
+              exit 1
+            fi
+            echo "The exact Release asset is already published to npm; nothing to do."
+            exit 0
+          fi
+          if [[ "$status" != 404 ]]; then
+            echo "Unexpected npm registry response: HTTP $status" >&2
+            exit 1
+          fi
+
+          npm publish "$ARCHIVE" --access public
+
+          status="$(curl --silent --show-error --location --output "$metadata" --write-out '%{http_code}' "$registry_url")"
+          if [[ "$status" != 200 ]]; then
+            echo "npm publish returned successfully, but registry verification returned HTTP $status." >&2
+            exit 1
+          fi
+          published_integrity="$(METADATA="$metadata" node --input-type=module -e '
+            import fs from "node:fs";
+            const version = JSON.parse(fs.readFileSync(process.env.METADATA, "utf8"));
+            process.stdout.write(version.dist?.integrity ?? "");
+          ')"
+          if [[ "$published_integrity" != "$expected_integrity" ]]; then
+            echo "Published npm integrity does not match the GitHub Release asset." >&2
+            exit 1
+          fi
+          echo "Verified @tanhonn/dsh-plantuml@${VERSION} matches the GitHub Release asset."
