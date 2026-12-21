@@ -1,8 +1,29 @@
-# dsh-plantuml
+<p align="center">
+  <img src="assets/icon.svg" alt="dsh-plantuml logo" width="88">
+</p>
 
-[简体中文](README.md) · English
+<h1 align="center">dsh-plantuml</h1>
 
-Preview `plantuml` and `puml` code blocks in DeepSeek Harness web and desktop conversations and in the built-in sidebar Markdown preview. Completed diagrams can appear while the agent is still replying. Each diagram card offers **Diagram**, **Code**, and **Edit** views.
+<p align="center"><strong>Render, preview, and edit PlantUML diagrams in DeepSeek Harness</strong></p>
+
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@tanhonn/dsh-plantuml"><img src="https://img.shields.io/npm/v/%40tanhonn%2Fdsh-plantuml?logo=npm&label=npm" alt="npm version"></a>
+  <a href="https://github.com/TanHonN/dsh-plantuml/actions/workflows/ci.yml"><img src="https://github.com/TanHonN/dsh-plantuml/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/TanHonN/dsh-plantuml/releases"><img src="https://img.shields.io/github/v/release/TanHonN/dsh-plantuml?display_name=tag" alt="GitHub release"></a>
+  <a href="https://github.com/TanHonN/dsh-plantuml/blob/main/LICENSE"><img src="https://img.shields.io/github/license/TanHonN/dsh-plantuml" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@tanhonn/dsh-plantuml">npm package</a> ·
+  <a href="https://github.com/TanHonN/dsh-plantuml/releases">GitHub Release</a> ·
+  <a href="#installation-and-setup">Quick start</a>
+</p>
+
+<p align="center"><img src="assets/screenshots/conversation.webp" alt="dsh-plantuml conversation diagram card preview" width="880"></p>
+
+Preview `plantuml` and `puml` code blocks in DeepSeek Harness web and desktop conversations and in the built-in sidebar Markdown preview. Unrendered diagrams keep a fixed-height preview area and render only as they approach the visible area. Each diagram card offers **Diagram**, **Code**, and **Edit** views.
 
 ## Installation and setup
 
@@ -41,7 +62,7 @@ By default, the plugin adds a short English instruction to the conversation’s 
 
 ## Conversation diagram cards
 
-- **Preview during generation.** A code block near the visible area can render once before the reply finishes, after matching `@start…` and `@end…` markers appear. Other blocks show their source until the reply finishes. If the source and render settings stay the same, the plugin reuses the earlier request. Syntax diagnostics appear after the reply finishes. In server mode, early previews also send the source to the configured server.
+- **Preview during generation.** Unrendered blocks keep a fixed-height preview area. A block near the visible area can render once before the reply finishes, after matching `@start…` and `@end…` markers appear; other blocks start rendering only when they approach the visible area. If the source and render settings stay the same, the plugin reuses the earlier request. Syntax diagnostics appear after the reply finishes. In server mode, early previews also send the source to the configured server.
 - **Zoom and pan.** In **Diagram**, you can zoom, fit the diagram to the card, or drag to pan when it extends beyond the viewport. In fullscreen, you can also zoom with the scroll wheel, restore actual size, fit the diagram to the window, or press **Esc** to exit. On touchscreens, pinch to zoom or double-tap to switch zoom levels.
 - **Edit a draft.** In **Edit**, the source and live preview appear side by side or stack vertically in narrow cards. If rendering fails, the card shows an error and keeps the last successful preview. **Restore original** restores the source from the message. When the plugin can identify the message, recent drafts survive conversation switches. Copy the source or export a `.puml` file to keep your changes across a refresh.
 - **Inspect syntax errors.** When the original message source first produces a syntax error, the card opens **Edit** automatically. It keeps the current view if you selected it manually or if focus is in the diagram area. If the renderer reports a valid line number, choose **Go to line N** to select that line in the source. Open **Error details** to view or copy the diagnostic. Enable **Include diagram source** to copy the source along with it.

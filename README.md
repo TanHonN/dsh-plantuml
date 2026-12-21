@@ -1,8 +1,29 @@
-# dsh-plantuml
+<p align="center">
+  <img src="assets/icon.svg" alt="dsh-plantuml logo" width="88">
+</p>
 
-简体中文 · [English](README.en.md)
+<h1 align="center">dsh-plantuml</h1>
 
-在 DeepSeek Harness 的 Web、桌面会话和内建侧栏 Markdown 文件预览中渲染 `plantuml` 和 `puml` 围栏。回答还在生成时，已写完的图可以提前显示。图形卡片提供「图形」「代码」「编辑」三个视图。
+<p align="center"><strong>在 DeepSeek Harness 中渲染、预览和编辑 PlantUML 图</strong></p>
+
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@tanhonn/dsh-plantuml"><img src="https://img.shields.io/npm/v/%40tanhonn%2Fdsh-plantuml?logo=npm&label=npm" alt="npm version"></a>
+  <a href="https://github.com/TanHonN/dsh-plantuml/actions/workflows/ci.yml"><img src="https://github.com/TanHonN/dsh-plantuml/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/TanHonN/dsh-plantuml/releases"><img src="https://img.shields.io/github/v/release/TanHonN/dsh-plantuml?display_name=tag" alt="GitHub release"></a>
+  <a href="https://github.com/TanHonN/dsh-plantuml/blob/main/LICENSE"><img src="https://img.shields.io/github/license/TanHonN/dsh-plantuml" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@tanhonn/dsh-plantuml">npm 包</a> ·
+  <a href="https://github.com/TanHonN/dsh-plantuml/releases">GitHub Release</a> ·
+  <a href="#安装和配置">快速开始</a>
+</p>
+
+<p align="center"><img src="assets/screenshots/conversation.webp" alt="dsh-plantuml 会话图形卡片预览" width="880"></p>
+
+在 DeepSeek Harness 的 Web、桌面会话和内建侧栏 Markdown 文件预览中渲染 `plantuml` 和 `puml` 围栏。未渲染的图块保留固定高度预览区，并在接近可视区域时才启动渲染。图形卡片提供「图形」「代码」「编辑」三个视图。
 
 ## 安装和配置
 
@@ -42,7 +63,7 @@ Bob --> Alice: OK
 ## 会话图形卡片
 
 - **生成中预览**
-  回答生成时，靠近可视区域的代码块在出现匹配的 `@start…` 和 `@end…` 后最多提前渲染一次。其余代码块先显示源码，回答结束后再渲染。回答结束时，源码和渲染配置均未变则复用此前的请求。语法诊断在回答结束后显示。使用服务端渲染时，提前渲染也会发送源码。
+  未渲染的图块先保留固定高度预览区。回答生成时，靠近可视区域的代码块在出现匹配的 `@start…` 和 `@end…` 后最多提前渲染一次；其他图块等接近可视区域后才启动渲染。回答结束时，源码和渲染配置均未变则复用此前的请求。语法诊断在回答结束后显示。使用服务端渲染时，提前渲染也会发送源码。
 
 - **图形操作**
   在「图形」视图中可缩放、适应卡片或拖动超出视口的图形。全屏时可用滚轮缩放、恢复原始大小、适应窗口或按 `Esc` 退出。触屏支持双指缩放和双击切换缩放。

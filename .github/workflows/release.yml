@@ -1,4 +1,4 @@
-name: Publish npm package from GitHub Release
+name: Release
 
 on:
   release:
@@ -14,7 +14,13 @@ permissions:
   contents: read
 
 jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
+    with:
+      ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+
   publish:
+    needs: verify
     # Manual retries are allowed only from main; release events use GitHub's published release.
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
