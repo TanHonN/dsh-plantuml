@@ -40,9 +40,10 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
     const allowed = !isSidebar || (backend?.mode && (!needsConsent || (
       approved?.source === source && approved.backend === backend
     )));
+    const enabled = view !== 'source' && allowed;
     const action = !isSidebar ? 'render' : autoServer ? 'render-sidebar-auto' : 'render-sidebar';
     const { visible, preview, current, failure, pending, staleWhileStreaming, retry } = useCardPreview({
-      anchor, code, draft, streaming, config: isSidebar ? backend : config, enabled: view !== 'source' && allowed,
+      anchor, code, draft, streaming, config: isSidebar ? backend : config, enabled,
       previewQueue, action, serverUrl,
     });
     const backendChanged = sidebar && failure?.message === 'sidebar_backend_changed';

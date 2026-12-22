@@ -1,6 +1,6 @@
 {
   "name": "@tanhonn/dsh-plantuml",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Render PlantUML code blocks in DeepSeek Harness with a Host command, JAR, or PlantUML server.",
   "license": "MIT",
   "publishConfig": {

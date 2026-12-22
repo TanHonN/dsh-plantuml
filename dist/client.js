@@ -721,12 +721,12 @@ window.__ModuleLoader__.load({
       if (streaming) return early?.config === config ? early.source : null;
       return early?.config === config && source.trimEnd() === early.source ? early.source : source;
     }
-    function previewPlaceholderState({ preview, failure, streaming, pending, visible, enabled: enabled2 }) {
+    function previewPlaceholderState({ preview, failure, streaming, pending, visible, enabled }) {
       if (preview) return null;
       if (failure) return "failed";
       if (streaming) return "streaming";
       if (pending) return "rendering";
-      return enabled2 && !visible ? "waiting" : null;
+      return enabled && !visible ? "waiting" : null;
     }
 
     // src/client/ui.js
@@ -929,7 +929,7 @@ window.__ModuleLoader__.load({
 
     // src/client/card-preview.js
     var { useEffect: useEffect2, useState: useState2 } = React;
-    function useCardPreview({ anchor, code: code2, draft, streaming, config, enabled: enabled2, previewQueue: previewQueue2, action, serverUrl }) {
+    function useCardPreview({ anchor, code: code2, draft, streaming, config, enabled, previewQueue: previewQueue2, action, serverUrl }) {
       const [visible, setVisible] = useState2(typeof IntersectionObserver === "undefined");
       const [nearViewport, setNearViewport] = useState2(typeof IntersectionObserver === "undefined");
       const [early, setEarly] = useState2(null);
@@ -940,7 +940,7 @@ window.__ModuleLoader__.load({
       const requested = (item) => item && item.config === config && item.code === renderSource && item.attempt === attempt;
       const current = requested(preview) ? preview : null;
       const failure = requested(error) ? error : null;
-      const pending = visible && renderSource !== null && enabled2 && !current && !failure;
+      const pending = visible && renderSource !== null && enabled && !current && !failure;
       useEffect2(() => {
         if (!streaming || !nearViewport || early) return;
         const complete = completedStreamingSource(code2);
@@ -1298,6 +1298,7 @@ window.__ModuleLoader__.load({
         const autoServer = Boolean(serverUrl && backend.autoServer);
         const needsConsent = Boolean(serverUrl && !autoServer);
         const allowed = !isSidebar || backend?.mode && (!needsConsent || approved?.source === source && approved.backend === backend);
+        const enabled = view !== "source" && allowed;
         const action = !isSidebar ? "render" : autoServer ? "render-sidebar-auto" : "render-sidebar";
         const { visible, preview, current, failure, pending, staleWhileStreaming, retry } = useCardPreview({
           anchor,
@@ -1305,7 +1306,7 @@ window.__ModuleLoader__.load({
           draft,
           streaming,
           config: isSidebar ? backend : config,
-          enabled: view !== "source" && allowed,
+          enabled,
           previewQueue: previewQueue2,
           action,
           serverUrl
@@ -1794,7 +1795,7 @@ window.__ModuleLoader__.load({
           })
         );
       }
-      function PromptSettings({ available, enabled: enabled2, text: text4, disabled, inputId, update, canRestore, restorePrompt }) {
+      function PromptSettings({ available, enabled, text: text4, disabled, inputId, update, canRestore, restorePrompt }) {
         const t = useText();
         const textId = `${inputId}-prompt`;
         const enabledId = `${inputId}-prompt-enabled`;
@@ -1807,7 +1808,7 @@ window.__ModuleLoader__.load({
         }, t("promptEnabled"), h("input", {
           id: enabledId,
           type: "checkbox",
-          checked: enabled2,
+          checked: enabled,
           disabled,
           "aria-describedby": hintId,
           onChange: (event) => update("promptEnabled", event.target.checked)
@@ -1832,7 +1833,7 @@ window.__ModuleLoader__.load({
               h("label", { htmlFor: textId, style: { fontWeight: 500 } }, t("promptText")),
               button(t("restorePrompt"), {
                 type: "button",
-                disabled: disabled || !enabled2 || !canRestore,
+                disabled: disabled || !enabled || !canRestore,
                 onClick: restorePrompt
               })
             ),
@@ -1840,7 +1841,7 @@ window.__ModuleLoader__.load({
               id: textId,
               value: text4,
               rows: 3,
-              disabled: disabled || !enabled2,
+              disabled: disabled || !enabled,
               style: { ...fieldStyle, width: "100%", boxSizing: "border-box", resize: "vertical" },
               "aria-describedby": textHintId,
               onChange: (event) => update("promptText", event.target.value)
