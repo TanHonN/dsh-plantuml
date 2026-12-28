@@ -27,7 +27,7 @@ Preview `plantuml` and `puml` code blocks in DeepSeek Harness web and desktop co
 
 ## Installation and setup
 
-The supported DeepSeek Harness version range is `>=0.2.2-rc.2 <0.3.0-0 || >=0.3.0-0 <0.4.0-0`. Conversation rendering and the built-in sidebar Markdown preview were tested on `0.2.2-rc.5`. Local installation was also verified on `0.3.0-rc.1`; other versions in the range remain unverified.
+Starting with plugin `0.1.6`, the supported DeepSeek Harness range is `>=0.4.0-rc.1 <0.5.0-0`. It starts at `0.4.0-rc.1` and excludes `0.5.0` and its prereleases. If you still use DSH `0.2` or `0.3`, use an earlier plugin release.
 
 1. In DSH, open **Plugins → Add plugin** and enter `@tanhonn/dsh-plantuml` in the package name or URL field. You can also enter the absolute path to a local tarball or plugin directory.
 2. Open **Plugins → dsh-plantuml → PlantUML rendering**, select a rendering mode, and click **Save**.
@@ -63,8 +63,8 @@ By default, the plugin adds a short English instruction to the conversation’s 
 ## Conversation diagram cards
 
 - **Preview during generation.** Unrendered blocks keep a fixed-height preview area. A block near the visible area can render once before the reply finishes, after matching `@start…` and `@end…` markers appear; other blocks start rendering only when they approach the visible area. If the source and render settings stay the same, the plugin reuses the earlier request. Syntax diagnostics appear after the reply finishes. In server mode, early previews also send the source to the configured server.
-- **Zoom and pan.** In **Diagram**, you can zoom, fit the diagram to the card, or drag to pan when it extends beyond the viewport. In fullscreen, you can also zoom with the scroll wheel, restore actual size, fit the diagram to the window, or press **Esc** to exit. On touchscreens, pinch to zoom or double-tap to switch zoom levels.
-- **Edit a draft.** In **Edit**, the source and live preview appear side by side or stack vertically in narrow cards. If rendering fails, the card shows an error and keeps the last successful preview. **Restore original** restores the source from the message. When the plugin can identify the message, recent drafts survive conversation switches. Copy the source or export a `.puml` file to keep your changes across a refresh.
+- **View a diagram or its source.** **Diagram** and **Code** have the same fixed height. Scroll inside the card to read long source. In **Diagram**, you can zoom, fit the diagram to the card, or drag to pan when it extends beyond the viewport. In fullscreen, you can also zoom with the scroll wheel, restore actual size, fit the diagram to the window, or press **Esc** to exit. On touchscreens, pinch to zoom or double-tap to switch zoom levels.
+- **Edit a draft.** Once the reply finishes, open **Edit** to see the source and live preview side by side or stacked vertically in narrow cards. If rendering fails, the card shows an error and keeps the last successful preview. **Restore original** restores the source from the message. When the plugin can identify the message, recent drafts survive conversation switches. Copy the source or export a `.puml` file to keep your changes across a refresh.
 - **Inspect syntax errors.** When the original message source first produces a syntax error, the card opens **Edit** automatically. It keeps the current view if you selected it manually or if focus is in the diagram area. If the renderer reports a valid line number, choose **Go to line N** to select that line in the source. Open **Error details** to view or copy the diagnostic. Enable **Include diagram source** to copy the source along with it.
 - **Copy and export.** **Copy source** and `.puml` downloads use the current source, including any draft. Once that source renders successfully, the available downloads may include SVG, PNG, or PNG without the canvas background. For raster-only diagrams, you can download the original PNG.
 

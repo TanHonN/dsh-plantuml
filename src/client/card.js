@@ -6,8 +6,12 @@ import { selectSourceLine, SyntaxDiagnostic } from './diagnostics.js';
 import { ExportMenu } from './export-menu.js';
 import { previewPlaceholderState } from './streaming.js';
 import { CopyFeedbackButton, React, button, codeStyle, h, layer, note, pane, quiet, subtle, toolbar, toolbarButton, useCopyFeedback } from './ui.js';
+import { diagramViewportHeight } from './viewport.js';
 
 const { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } = React;
+
+// Include the usual zoom toolbar height so switching tabs does not resize the conversation card.
+const chatView = { height: `calc(${diagramViewportHeight} + 45px)`, minWidth: 0, maxWidth: '100%', overflow: 'auto' };
 
 export function createFence({ useText, DiagramViewport, Fullscreen, revision, toolbarPreferences, drafts, previewQueue }) {
   return function Card({ code, children, sessionId, streaming, sidebar }) {
@@ -20,6 +24,7 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
     const editor = useRef(null);
     const activeViewButton = useRef(null);
     const diagramContent = useRef(null);
+    const previewBody = useRef(null);
     const viewChosen = useRef(false);
     const [jumpLine, setJumpLine] = useState(null);
     const download = useRef(null);
@@ -48,9 +53,9 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
     });
     const backendChanged = sidebar && failure?.message === 'sidebar_backend_changed';
 
-    function keepActionFocus(event) {
+    function keepActionFocus(event, fallback = activeViewButton.current) {
       if (event.currentTarget.ownerDocument.activeElement === event.currentTarget) {
-        activeViewButton.current?.focus({ preventScroll: true });
+        fallback?.focus({ preventScroll: true });
       }
     }
 
@@ -103,6 +108,7 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
     }, []);
 
     function chooseView(next) {
+      if (streaming && next === 'edit') return;
       viewChosen.current = true;
       if (next === 'source') setApproved(null);
       setView(next);
@@ -114,6 +120,7 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
     }
 
     function changeDraft(next) {
+      if (streaming) return;
       setApproved(null);
       setDraft(next === code ? null : next);
       drafts.update(draftKey, code, next);
@@ -161,20 +168,34 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
       setFullscreen(true);
     }
 
-    // Keep streaming in the final card's fixed viewport; source remains available through Code/Edit.
+    // Keep streaming in the final card's fixed viewport; raw source remains available through Code.
     const placeholderState = previewPlaceholderState({ preview, failure, streaming, pending, visible, enabled });
     const loadingPreview = placeholderState === 'waiting' || placeholderState === 'streaming' || placeholderState === 'rendering';
     const failedPreview = placeholderState === 'failed';
-    const previewPanel = embedded => h('div', { style: embedded ? { ...pane, flex: '1 1 300px' } : undefined },
-      staleWhileStreaming && h('div', { style: { padding: 8 } }, note(t('lastPreview'))),
-      (preview || (embedded && !isSidebar) || loadingPreview || failedPreview) && h(DiagramViewport, {
-        preview, embedded, toolbarMode, onFullscreen: openFullscreen, isSidebar,
-        loading: placeholderState === 'streaming' || placeholderState === 'rendering',
-        placeholder: failedPreview ? t(failure.message) : placeholderState === 'waiting' ? t('waitingPreview')
-          : placeholderState === 'streaming' ? t('streaming') : placeholderState === 'rendering' ? t('rendering') : null,
-        failed: failedPreview,
-      }),
-      !streaming && pending && preview && h('div', { style: { padding: 8 } }, note(t('updating'))));
+    const chatDiagram = !isSidebar && view === 'diagram';
+    const syntaxFailure = !streaming && view !== 'source' && failure?.message === 'syntax';
+    function retryPreview(event) {
+      keepActionFocus(event, syntaxFailure ? previewBody.current ?? undefined : undefined);
+      retry();
+    }
+    const diagnostic = syntaxFailure && h(SyntaxDiagnostic, {
+      t, diagnostic: failure.diagnostic, source, onJump: jumpToSource,
+      onRetry: needsConsent ? undefined : retryPreview,
+    });
+    const previewPanel = embedded => {
+      const fillCard = chatDiagram && !embedded;
+      return h('div', { style: embedded ? { ...pane, flex: '1 1 300px' }
+        : fillCard ? { display: 'flex', flexDirection: 'column', flex: '1 0 auto' } : undefined },
+        staleWhileStreaming && h('div', { style: { padding: 8 } }, note(t('lastPreview'))),
+        (preview || (embedded && !isSidebar) || loadingPreview || failedPreview) && h(DiagramViewport, {
+          preview, embedded, toolbarMode, onFullscreen: openFullscreen, isSidebar, fillCard, diagnostic, bodyRef: previewBody,
+          loading: placeholderState === 'streaming' || placeholderState === 'rendering',
+          placeholder: failedPreview && (!fillCard || streaming) ? t(failure.message) : placeholderState === 'waiting' ? t('waitingPreview')
+            : placeholderState === 'streaming' ? t('streaming') : placeholderState === 'rendering' ? t('rendering') : null,
+          failed: failedPreview,
+        }),
+        !streaming && pending && preview && h('div', { style: { padding: 8 } }, note(t('updating'))));
+    };
     const backendPanel = isSidebar && !backend?.mode && view !== 'source' && h('div', {
       style: { display: 'grid', gap: 6, padding: 8, overflowWrap: 'anywhere' },
     }, backend?.error ? h(React.Fragment, null, note(t(backend.error), true),
@@ -184,22 +205,17 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
     }, note(t('sidebarSendHint', { url: serverUrl })),
     preview && !failure && note(t('lastPreview')),
     h('div', null, button(t('sidebarSend'), { onClick: renderOnServer })));
-    const errorPanel = !streaming && view !== 'source' && failure && h('div', { style: { display: 'grid', gap: 6, padding: 8 } },
+    const errorPanel = !streaming && view !== 'source' && failure && !syntaxFailure && h('div', { style: { display: 'grid', gap: 6, padding: 8 } },
       note(t(failure.message), true),
       preview && note(t('lastPreview')),
-      failure.message === 'syntax' && h(SyntaxDiagnostic, {
-        t, diagnostic: failure.diagnostic, source, onJump: jumpToSource,
-      }),
       backendChanged ? h('div', null, button(t('reload'), { onClick: reloadBackend }))
-        : !needsConsent && h('div', null, button(t('retry'), { onClick: event => {
-          if (isSidebar) keepActionFocus(event);
-          retry();
-        } })));
+        : !needsConsent && h('div', null, button(t('retry'), { onClick: retryPreview })));
 
     const codeView = () => draft === null
       ? sidebar ? h('span', { hidden: true, 'data-dsh-plantuml-native-source': '' }) : children
       : h('pre', {
-        style: { ...codeStyle, margin: 0, padding: 12, whiteSpace: 'pre', overflow: 'auto', maxHeight: '55vh' },
+        style: { ...codeStyle, margin: 0, padding: 12, whiteSpace: 'pre',
+          ...(isSidebar && { overflow: 'auto', maxHeight: '55vh' }) },
       }, source);
 
     return h('section', { ref: anchor, 'aria-label': 'PlantUML', 'data-dsh-plantuml-sidebar-card': sidebar ? '' : undefined,
@@ -208,6 +224,7 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
         h('div', { role: 'group', 'aria-label': 'PlantUML', style: { display: 'flex', gap: 4, flexWrap: 'wrap' } },
           ['diagram', 'source', 'edit'].map(tab => toolbarButton(toolbarMode, t(tab), tab === 'source' ? 'code' : tab, {
             key: tab, ref: view === tab ? activeViewButton : undefined,
+            ...(streaming && tab === 'edit' && { disabled: true, title: t('editAfterGeneration') }),
             'aria-pressed': view === tab, onClick: () => chooseView(tab),
           }, view === tab))),
         h('div', { style: { marginInlineStart: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 6 } },
@@ -218,18 +235,21 @@ export function createFence({ useText, DiagramViewport, Fullscreen, revision, to
           h(ExportMenu, { t, current, exporting, toolbarMode, disabled: streaming, onExport: exportFile })),
         h('a', { ref: download, hidden: true })),
       feedback && h('div', { style: { padding: '4px 8px' } }, note(t(feedback.message), feedback.error)),
-      errorPanel,
+      !chatDiagram && errorPanel,
       backendPanel,
       serverPanel,
-      view === 'source' && codeView(),
-      view === 'diagram' && h('div', { ref: diagramContent },
+      view === 'source' && (isSidebar ? codeView()
+        : h('div', { style: chatView, tabIndex: 0, role: 'region', 'aria-label': t('source') }, codeView())),
+      view === 'diagram' && h('div', { ref: diagramContent,
+        style: chatDiagram ? { ...chatView, display: 'flex', flexDirection: 'column' } : undefined },
+        chatDiagram && errorPanel,
         (visible || preview || loadingPreview || failedPreview) && previewPanel(false),
         !preview && !loadingPreview && !failedPreview && codeView()),
       view === 'edit' && h('div', { style: { padding: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 } },
         h('div', { style: { ...pane, flex: '1 1 300px' } },
           h('div', { style: toolbar }, h('label', { htmlFor: editorId, style: { fontWeight: 600 } }, t('editor')),
-            button(t('restoreOriginal'), { disabled: draft === null, onClick: () => changeDraft(code) })),
-          h('textarea', { ref: editor, id: editorId, 'aria-describedby': `${editorId}-hint`, value: source, spellCheck: false, wrap: 'off',
+            button(t('restoreOriginal'), { disabled: streaming || draft === null, onClick: () => changeDraft(code) })),
+          h('textarea', { ref: editor, id: editorId, 'aria-describedby': `${editorId}-hint`, value: source, readOnly: streaming, spellCheck: false, wrap: 'off',
             onChange: event => changeDraft(event.target.value),
             style: { ...codeStyle, display: 'block', boxSizing: 'border-box', width: '100%', height: 'clamp(210px, 44vh, 430px)',
               resize: 'vertical', padding: 10, border: 0, color: 'inherit', background: layer },

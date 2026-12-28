@@ -13,11 +13,13 @@ await test('the Host settings route rejects cross-site and unauthenticated reque
   let dispose;
   let section;
   let settings = {};
+  let beforeEdit;
   const config = Config(settings);
   const entry = {};
   const editor = {
     async edit(target, change) {
       assert.equal(target, entry);
+      beforeEdit?.();
       settings = change(settings);
       Object.assign(config, Config(settings));
     },
@@ -259,6 +261,22 @@ await test('the Host settings route rejects cross-site and unauthenticated reque
     });
     assert.equal(disabledWithBrokenRenderer.status, 200);
     assert.equal((await disabledWithBrokenRenderer.json()).problem, 'server_url');
+    assert.equal(section.text(), '');
+
+    const previous = await (await fetch(url, { headers: authorized })).json();
+    // Another writer wins after the HTTP snapshot check but before the editor applies our draft.
+    const concurrent = { ...settings, serverUrl, toolbarMode: 'text' };
+    beforeEdit = () => {
+      beforeEdit = undefined;
+      settings = concurrent;
+      Object.assign(config, Config(settings));
+    };
+    const raced = await post({
+      action: 'save', previous: previous.config, config: { ...previous.config, promptEnabled: true },
+    });
+    assert.equal(raced.status, 409);
+    assert.deepEqual(await raced.json(), { error: 'conflict' });
+    assert.deepEqual(settings, concurrent);
     assert.equal(section.text(), '');
   } finally {
     server.close();

@@ -1,12 +1,13 @@
-import { React, button, h, layer, note, pane, statusIcon, toolbar, toolbarButton } from './ui.js';
+import { React, button, h, layer, note, pane, statusIcon, subtle, toolbar, toolbarButton } from './ui.js';
 
 const { useEffect, useLayoutEffect, useRef, useState } = React;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+export const diagramViewportHeight = 'clamp(210px, 44vh, 430px)';
 
 export function createViewport(useText) {
   function DiagramViewport({ preview, fullscreen = false, embedded = false, toolbarMode = 'icons', onFullscreen, onClose, closeRef, isSidebar,
-    loading = false, placeholder = null, failed = false }) {
+    fillCard = false, loading = false, placeholder = null, failed = false, diagnostic = null, bodyRef }) {
     const t = useText();
     const canvas = useRef(null);
     const position = useRef(null);
@@ -164,32 +165,25 @@ export function createViewport(useText) {
       },
     });
 
-    const hasPlaceholder = loading || placeholder;
-    return h(React.Fragment, null,
-      h('div', { style: toolbar },
-        embedded && h('strong', null, t('effectPreview')),
-        h('div', { role: 'group', 'aria-label': t('preview'), style: { marginInlineStart: 'auto', display: 'flex', gap: 4, flexWrap: 'wrap' } },
-          fullscreen
-            ? h(React.Fragment, null, zoomOutButton, zoomPercentageButton, zoomInButton, fitButton,
-              toolbarButton(toolbarMode, t('closeFullscreen'), 'fullscreenExit', { onClick: onClose, ref: closeRef }))
-            : h(React.Fragment, null, zoomOutButton, fitButton, zoomInButton,
-              toolbarButton(toolbarMode, t('fullscreen'), 'fullscreen', { onClick: onFullscreen, disabled: !preview })))),
-      h('div', {
-        ref: canvas, tabIndex: preview ? 0 : undefined, role: 'region', 'aria-label': t('preview'),
-        onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerEnd,
-        onPointerCancel: pointerEnd, onLostPointerCapture: pointerEnd,
-        onDoubleClick: event => {
-          if (!event.nativeEvent.sourceCapabilities?.firesTouchEvents && performance.now() - lastTouchZoom.current > 350) {
-            toggleZoom(event);
-          }
-        },
-        style: {
-          height: fullscreen ? undefined : 'clamp(210px, 44vh, 430px)', flex: fullscreen ? '1 1 0' : undefined,
-          minHeight: 0, overflow: 'auto', position: 'relative', background: layer,
-          cursor: dragging ? 'grabbing' : preview && overflow ? 'grab' : undefined,
-          touchAction: preview ? (fullscreen ? 'none' : 'pan-y') : undefined,
-        },
-      }, preview && h('div', {
+    const hasPlaceholder = !diagnostic && (loading || placeholder);
+    // Keep the measured canvas mounted, but keep diagnostic controls out of its pan and zoom surface.
+    const diagramCanvas = h('div', {
+      ref: canvas, hidden: Boolean(diagnostic && !preview), tabIndex: preview ? 0 : undefined,
+      role: 'region', 'aria-label': t('preview'),
+      onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerEnd,
+      onPointerCancel: pointerEnd, onLostPointerCapture: pointerEnd,
+      onDoubleClick: event => {
+        if (!event.nativeEvent.sourceCapabilities?.firesTouchEvents && performance.now() - lastTouchZoom.current > 350) {
+          toggleZoom(event);
+        }
+      },
+      style: {
+        flex: diagnostic && preview ? '1 0 80px' : '1 1 0',
+        minHeight: 0, overflow: 'auto', position: 'relative', background: layer,
+        cursor: dragging ? 'grabbing' : preview && overflow ? 'grab' : undefined,
+        touchAction: preview ? (fullscreen ? 'none' : 'pan-y') : undefined,
+      },
+    }, preview && h('div', {
         style: { display: 'grid', placeItems: 'center', boxSizing: 'content-box', padding: 8,
           width: `max(calc(100% - 16px), ${width}px)`, height: `max(calc(100% - 16px), ${height}px)` },
       }, h('img', { src: preview.url, alt: t('preview'), draggable: false,
@@ -201,7 +195,31 @@ export function createViewport(useText) {
           padding: 16, textAlign: 'center', pointerEvents: 'none', color: failed
             ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-secondary)',
         },
-      }, loading && statusIcon('loading'), h('span', null, placeholder || t('rendering')))));
+      }, loading && statusIcon('loading'), h('span', null, placeholder || t('rendering'))));
+    const showZoom = !diagnostic || preview;
+    return h(React.Fragment, null,
+      (embedded || showZoom) && h('div', { style: toolbar },
+        embedded && h('strong', null, t('effectPreview')),
+        showZoom && h('div', { role: 'group', 'aria-label': t('preview'), style: { marginInlineStart: 'auto', display: 'flex', gap: 4, flexWrap: 'wrap' } },
+          fullscreen
+            ? h(React.Fragment, null, zoomOutButton, zoomPercentageButton, zoomInButton, fitButton,
+              toolbarButton(toolbarMode, t('closeFullscreen'), 'fullscreenExit', { onClick: onClose, ref: closeRef }))
+            : h(React.Fragment, null, zoomOutButton, fitButton, zoomInButton,
+              toolbarButton(toolbarMode, t('fullscreen'), 'fullscreen', { onClick: onFullscreen, disabled: !preview })))),
+      h('div', { ref: bodyRef, tabIndex: bodyRef ? -1 : undefined, style: {
+        display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0,
+        height: fullscreen || fillCard ? undefined : diagramViewportHeight,
+        flex: fullscreen ? '1 1 0' : fillCard ? '1 0 96px' : undefined,
+      } },
+        diagnostic && h('div', {
+          role: 'region', 'aria-label': t('diagnosticDetails'), tabIndex: 0,
+          style: {
+            flex: preview ? '0 1 auto' : '1 1 auto', minHeight: 0, overflow: 'auto',
+            borderBottom: preview ? `1px solid ${subtle}` : undefined,
+          },
+        }, diagnostic),
+        diagnostic && preview && h('div', { style: { padding: '4px 8px' } }, note(t('lastPreview'))),
+        diagramCanvas));
   }
 
   function Fullscreen({ preview, status, failed, close, toolbarMode = 'icons' }) {

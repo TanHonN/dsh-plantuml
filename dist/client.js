@@ -277,6 +277,7 @@ window.__ModuleLoader__.load({
       edit: "Edit",
       retry: "Retry",
       preview: "PlantUML diagram",
+      editAfterGeneration: "Edit is available after the reply finishes.",
       editor: "PlantUML source",
       restoreOriginal: "Restore original",
       draftHint: "This draft stays in the card. Copy or export it to keep it.",
@@ -286,10 +287,12 @@ window.__ModuleLoader__.load({
       copied: "Source copied.",
       copiedShort: "Copied",
       copyFailed: "Could not copy. You can select the text in Code or Edit.",
+      syntaxTitle: "PlantUML syntax error",
       diagnosticLine: "Line {line}",
       goToLine: "Go to line {line}",
       diagnosticDetails: "Error details",
       diagnosticNoLine: "This error could not be located in the current source.",
+      diagnosticNoDetail: "The renderer did not provide more details.",
       copyDiagnostic: "Copy diagnostics",
       includeSource: "Include diagram source",
       diagnosticCopied: "Diagnostics copied.",
@@ -405,6 +408,7 @@ window.__ModuleLoader__.load({
       edit: "\u7F16\u8F91",
       retry: "\u91CD\u8BD5",
       preview: "PlantUML \u56FE",
+      editAfterGeneration: "\u56DE\u590D\u751F\u6210\u7ED3\u675F\u540E\u53EF\u7F16\u8F91\u3002",
       editor: "PlantUML \u6E90\u7801",
       restoreOriginal: "\u6062\u590D\u539F\u6587",
       draftHint: "\u8349\u7A3F\u4FDD\u7559\u5728\u5F53\u524D\u5361\u7247\u4E2D\uFF0C\u53EF\u901A\u8FC7\u590D\u5236\u6216\u5BFC\u51FA\u4FDD\u5B58\u3002",
@@ -414,10 +418,12 @@ window.__ModuleLoader__.load({
       copied: "\u5DF2\u590D\u5236\u6E90\u7801\u3002",
       copiedShort: "\u5DF2\u590D\u5236",
       copyFailed: "\u590D\u5236\u5931\u8D25\uFF0C\u53EF\u5728\u300C\u4EE3\u7801\u300D\u6216\u300C\u7F16\u8F91\u300D\u4E2D\u624B\u52A8\u9009\u53D6\u3002",
+      syntaxTitle: "PlantUML \u8BED\u6CD5\u9519\u8BEF",
       diagnosticLine: "\u7B2C {line} \u884C",
       goToLine: "\u5B9A\u4F4D\u5230\u7B2C {line} \u884C",
       diagnosticDetails: "\u9519\u8BEF\u8BE6\u60C5",
       diagnosticNoLine: "\u65E0\u6CD5\u5728\u5F53\u524D\u6E90\u7801\u4E2D\u5B9A\u4F4D\u6B64\u9519\u8BEF\u3002",
+      diagnosticNoDetail: "\u6E32\u67D3\u5668\u672A\u63D0\u4F9B\u66F4\u591A\u8BE6\u60C5\u3002",
       copyDiagnostic: "\u590D\u5236\u8BCA\u65AD",
       includeSource: "\u9644\u4E0A\u56FE\u8868\u6E90\u7801",
       diagnosticCopied: "\u5DF2\u590D\u5236\u8BCA\u65AD\u3002",
@@ -940,12 +946,13 @@ window.__ModuleLoader__.load({
       const requested = (item) => item && item.config === config && item.code === renderSource && item.attempt === attempt;
       const current = requested(preview) ? preview : null;
       const failure = requested(error) ? error : null;
-      const pending = visible && renderSource !== null && enabled && !current && !failure;
+      const keepEarly = action === "render" && draft === null && early !== null && early.config === config && early.source === renderSource;
+      const pending = visible && renderSource !== null && (enabled || keepEarly) && !current && !failure;
       useEffect2(() => {
-        if (!streaming || !nearViewport || early) return;
+        if (!streaming || !nearViewport || !enabled || early) return;
         const complete = completedStreamingSource(code2);
         if (complete !== null) setEarly({ source: complete, config });
-      }, [streaming, nearViewport, early, code2, config]);
+      }, [streaming, nearViewport, enabled, early, code2, config]);
       const observeVisibility = !visible || streaming && !early;
       useEffect2(() => {
         if (!observeVisibility || typeof IntersectionObserver === "undefined") return;
@@ -1031,6 +1038,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/client/diagnostics.js
+    var actions = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 8px" };
     function selectSourceLine(editor, line) {
       const lines = editor.value.split("\n");
       const text4 = lines[line - 1];
@@ -1044,7 +1052,7 @@ window.__ModuleLoader__.load({
       editor.scrollLeft = 0;
       editor.scrollIntoView({ block: "nearest" });
     }
-    function SyntaxDiagnostic({ t, diagnostic, source, onJump }) {
+    function SyntaxDiagnostic({ t, diagnostic, source, onJump, onRetry }) {
       const [includeSource, setIncludeSource] = React.useState(false);
       const [feedback, setFeedback] = React.useState(null);
       const copyFeedback = useCopyFeedback();
@@ -1068,32 +1076,71 @@ window.__ModuleLoader__.load({
       }
       return h(
         "div",
-        { style: { display: "grid", justifyItems: "start", gap: 6, minWidth: 0 } },
-        line && button(t("goToLine", { line }), { onClick: () => onJump(line) }),
+        { style: { display: "grid", gap: 6, padding: "10px 12px", minWidth: 0, fontSize: 13, lineHeight: 1.45 } },
+        h("p", { role: "alert", style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          margin: 0,
+          fontSize: 14,
+          fontWeight: 600,
+          color: "var(--dsw-alias-state-error-primary)"
+        } }, h("svg", {
+          width: 16,
+          height: 16,
+          viewBox: "0 0 16 16",
+          fill: "none",
+          stroke: "currentColor",
+          "aria-hidden": true,
+          focusable: false,
+          style: { flexShrink: 0 }
+        }, h("circle", { cx: 8, cy: 8, r: 6.5 }), h("path", { d: "M8 4.5v4m0 2.25v.5", strokeLinecap: "round" })), t("syntaxTitle")),
+        (line || onRetry) && h(
+          "div",
+          { style: actions },
+          line ? button(t("goToLine", { line }), { onClick: () => onJump(line), style: { padding: "3px 8px" } }, true) : null,
+          onRetry && button(t("retry"), { onClick: onRetry, style: { padding: "3px 8px" } })
+        ),
         h(
           "details",
-          { ref: disclosure, style: { maxWidth: "100%" } },
-          h("summary", { style: { cursor: "pointer" } }, t("diagnosticDetails")),
+          { ref: disclosure, style: { minWidth: 0 } },
+          h("summary", { style: { ...quiet, cursor: "pointer", width: "fit-content", maxWidth: "100%" } }, t("diagnosticDetails")),
           h(
             "div",
-            { style: { display: "grid", justifyItems: "start", gap: 6, paddingBlock: 6 } },
-            h("div", { style: quiet }, location),
-            detail && h("div", { style: { ...quiet, overflowWrap: "anywhere" } }, detail),
+            { style: { display: "grid", gap: 6, minWidth: 0, paddingTop: 6 } },
+            !line && h("p", { style: quiet }, location),
+            detail && h("pre", { style: {
+              ...quiet,
+              ...codeStyle,
+              fontSize: 12,
+              padding: "6px 8px",
+              border: `1px solid ${subtle}`,
+              borderRadius: 6,
+              background: `var(--dsw-alias-markdown-code-block, ${layer})`,
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              minWidth: 0
+            } }, detail),
+            line && !detail ? h("p", { style: quiet }, t("diagnosticNoDetail")) : null,
             h(
-              "label",
-              { style: { ...quiet, display: "flex", alignItems: "center", gap: 6 } },
-              h("input", { type: "checkbox", checked: includeSource, onChange: (event) => setIncludeSource(event.target.checked) }),
-              t("includeSource")
+              "div",
+              { style: { ...actions, justifyContent: "space-between" } },
+              h(
+                "label",
+                { style: { ...quiet, fontSize: 12, display: "flex", alignItems: "center", gap: 6 } },
+                h("input", { type: "checkbox", checked: includeSource, onChange: (event) => setIncludeSource(event.target.checked) }),
+                t("includeSource")
+              ),
+              h(CopyFeedbackButton, {
+                label: t("copyDiagnostic"),
+                copiedLabel: t("diagnosticCopiedShort"),
+                announcement: t("diagnosticCopied"),
+                copied: copyFeedback.copied,
+                onClick: () => {
+                  void copy();
+                }
+              })
             ),
-            h(CopyFeedbackButton, {
-              label: t("copyDiagnostic"),
-              copiedLabel: t("diagnosticCopiedShort"),
-              announcement: t("diagnosticCopied"),
-              copied: copyFeedback.copied,
-              onClick: () => {
-                void copy();
-              }
-            }),
             feedback && note(t(feedback), true)
           )
         )
@@ -1267,30 +1314,372 @@ window.__ModuleLoader__.load({
       );
     }
 
+    // src/client/viewport.js
+    var { useEffect: useEffect3, useLayoutEffect: useLayoutEffect2, useRef: useRef3, useState: useState3 } = React;
+    var clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+    var diagramViewportHeight = "clamp(210px, 44vh, 430px)";
+    function createViewport(useText) {
+      function DiagramViewport({
+        preview,
+        fullscreen = false,
+        embedded = false,
+        toolbarMode = "icons",
+        onFullscreen,
+        onClose,
+        closeRef,
+        isSidebar,
+        fillCard = false,
+        loading = false,
+        placeholder = null,
+        failed = false,
+        diagnostic = null,
+        bodyRef
+      }) {
+        const t = useText();
+        const canvas = useRef3(null);
+        const position2 = useRef3(null);
+        const pointers = useRef3(/* @__PURE__ */ new Map());
+        const gesture = useRef3(null);
+        const lastTap = useRef3(null);
+        const lastTouchZoom = useRef3(-Infinity);
+        const [size, setSize] = useState3({ width: 0, height: 0 });
+        const [zoom, setZoom] = useState3(null);
+        const [dragging, setDragging] = useState3(false);
+        const fit = preview && size.width && size.height ? Math.min(1, Math.max(1, size.width - 16) / preview.width, Math.max(1, size.height - 16) / preview.height) : 1;
+        const scale = zoom ?? fit;
+        const zoomLabel = `${Math.round(scale * 100)}%`;
+        const minZoom = Math.min(fit, 0.1);
+        const width = Math.max(1, Math.round((preview?.width ?? 1) * scale));
+        const height = Math.max(1, Math.round((preview?.height ?? 1) * scale));
+        const overflow = width + 16 > size.width || height + 16 > size.height;
+        useLayoutEffect2(() => {
+          const node2 = canvas.current;
+          const measure = () => setSize((previous3) => {
+            const width2 = node2.clientWidth;
+            const height2 = node2.clientHeight;
+            return previous3.width === width2 && previous3.height === height2 ? previous3 : { width: width2, height: height2 };
+          });
+          measure();
+          const observer = new ResizeObserver(measure);
+          observer.observe(node2);
+          return () => observer.disconnect();
+        }, []);
+        useLayoutEffect2(() => {
+          const node2 = canvas.current;
+          const next = position2.current;
+          if (!next) return;
+          position2.current = null;
+          node2.scrollLeft = (Math.max(node2.clientWidth, width + 16) - width) / 2 + next.x * width - next.offsetX;
+          node2.scrollTop = (Math.max(node2.clientHeight, height + 16) - height) / 2 + next.y * height - next.offsetY;
+        }, [width, height, zoom]);
+        function adjust(target, event) {
+          if (!preview) return;
+          const next = target === null ? fit : clamp(target, minZoom, 8);
+          const requested = target === null ? null : next;
+          if (requested === zoom) return;
+          const node2 = canvas.current;
+          const area = node2.getBoundingClientRect();
+          const offsetX = event ? event.clientX - area.left : node2.clientWidth / 2;
+          const offsetY = event ? event.clientY - area.top : node2.clientHeight / 2;
+          position2.current = {
+            x: (node2.scrollLeft + offsetX - (Math.max(node2.clientWidth, width + 16) - width) / 2) / width,
+            y: (node2.scrollTop + offsetY - (Math.max(node2.clientHeight, height + 16) - height) / 2) / height,
+            offsetX,
+            offsetY
+          };
+          setZoom(requested);
+        }
+        useEffect3(() => {
+          if (!fullscreen || !preview) return;
+          const node2 = canvas.current;
+          const wheel = (event) => {
+            event.preventDefault();
+            const factor = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 180 : 1;
+            adjust(scale * Math.exp(-clamp(event.deltaY * factor, -300, 300) * 3e-3), event);
+          };
+          node2.addEventListener("wheel", wheel, { passive: false });
+          return () => node2.removeEventListener("wheel", wheel);
+        }, [fullscreen, preview, scale, size, zoom]);
+        function toggleZoom(event) {
+          adjust(zoom === null ? Math.max(1, fit * 1.6) : null, event);
+        }
+        function pointerDown(event) {
+          if (!preview || event.button !== 0 || isSidebar && event.pointerType === "touch" || event.pointerType !== "touch" && !overflow) return;
+          if (pointers.current.size >= 2) return;
+          const point3 = { x: event.clientX, y: event.clientY };
+          pointers.current.set(event.pointerId, point3);
+          const node2 = event.currentTarget;
+          node2.setPointerCapture(event.pointerId);
+          if (pointers.current.size === 2) {
+            const [a, b] = pointers.current.values();
+            gesture.current = { pinch: true, distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), scale };
+            lastTap.current = null;
+          } else {
+            gesture.current = { point: point3, left: node2.scrollLeft, top: node2.scrollTop, moved: false };
+          }
+        }
+        function pointerMove(event) {
+          if (!pointers.current.has(event.pointerId)) return;
+          pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+          const start = gesture.current;
+          if (start?.pinch && pointers.current.size === 2) {
+            const [a, b] = pointers.current.values();
+            const distance = Math.hypot(a.x - b.x, a.y - b.y);
+            adjust(start.scale * distance / start.distance, { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+          } else if (start && !start.pinch) {
+            const dx = event.clientX - start.point.x;
+            const dy = event.clientY - start.point.y;
+            if (!start.moved && Math.hypot(dx, dy) < 4) return;
+            start.moved = true;
+            if (!overflow) return;
+            setDragging(true);
+            const node2 = event.currentTarget;
+            node2.scrollLeft = start.left - dx;
+            node2.scrollTop = start.top - dy;
+          }
+        }
+        function pointerEnd(event) {
+          if (!pointers.current.delete(event.pointerId)) return;
+          if (pointers.current.size) return;
+          const start = gesture.current;
+          gesture.current = null;
+          setDragging(false);
+          if (event.type !== "pointerup" || event.pointerType !== "touch" || !start || start.pinch || start.moved) {
+            lastTap.current = null;
+            return;
+          }
+          const now = performance.now();
+          const previous3 = lastTap.current;
+          if (previous3 && now - previous3.time < 300 && Math.hypot(event.clientX - previous3.x, event.clientY - previous3.y) < 24) {
+            lastTap.current = null;
+            lastTouchZoom.current = now;
+            toggleZoom(event);
+          } else {
+            lastTap.current = { time: now, x: event.clientX, y: event.clientY };
+          }
+        }
+        const zoomOutButton = toolbarButton(toolbarMode, "\u2212", "zoomOut", {
+          "aria-label": t("zoomOut"),
+          title: t("zoomOut"),
+          disabled: !preview || scale <= minZoom,
+          onClick: () => adjust(scale / 1.25)
+        });
+        const zoomInButton = toolbarButton(toolbarMode, "+", "zoomIn", {
+          "aria-label": t("zoomIn"),
+          title: t("zoomIn"),
+          disabled: !preview || scale >= 8,
+          onClick: () => adjust(scale * 1.25)
+        });
+        const fitButton = toolbarButton(toolbarMode, t(fullscreen ? "fitWindow" : "fitShort"), "fit", {
+          "aria-label": t(fullscreen ? "fitWindow" : "fit"),
+          title: t(fullscreen ? "fitWindow" : "fit"),
+          disabled: !preview,
+          onClick: () => adjust(null)
+        });
+        const zoomPercentageButton = button(zoomLabel, {
+          "aria-label": `${zoomLabel}, ${t("resetZoom")}`,
+          title: t("resetZoom"),
+          disabled: !preview,
+          onClick: () => adjust(1),
+          style: {
+            boxSizing: "border-box",
+            height: 32,
+            minWidth: 58,
+            padding: "4px 8px",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center"
+          }
+        });
+        const hasPlaceholder = !diagnostic && (loading || placeholder);
+        const diagramCanvas = h(
+          "div",
+          {
+            ref: canvas,
+            hidden: Boolean(diagnostic && !preview),
+            tabIndex: preview ? 0 : void 0,
+            role: "region",
+            "aria-label": t("preview"),
+            onPointerDown: pointerDown,
+            onPointerMove: pointerMove,
+            onPointerUp: pointerEnd,
+            onPointerCancel: pointerEnd,
+            onLostPointerCapture: pointerEnd,
+            onDoubleClick: (event) => {
+              if (!event.nativeEvent.sourceCapabilities?.firesTouchEvents && performance.now() - lastTouchZoom.current > 350) {
+                toggleZoom(event);
+              }
+            },
+            style: {
+              flex: diagnostic && preview ? "1 0 80px" : "1 1 0",
+              minHeight: 0,
+              overflow: "auto",
+              position: "relative",
+              background: layer,
+              cursor: dragging ? "grabbing" : preview && overflow ? "grab" : void 0,
+              touchAction: preview ? fullscreen ? "none" : "pan-y" : void 0
+            }
+          },
+          preview && h("div", {
+            style: {
+              display: "grid",
+              placeItems: "center",
+              boxSizing: "content-box",
+              padding: 8,
+              width: `max(calc(100% - 16px), ${width}px)`,
+              height: `max(calc(100% - 16px), ${height}px)`
+            }
+          }, h("img", {
+            src: preview.url,
+            alt: t("preview"),
+            draggable: false,
+            style: { display: "block", width, height, maxWidth: "none", maxHeight: "none", userSelect: "none", touchAction: isSidebar ? "pan-y" : "none" }
+          })),
+          hasPlaceholder && h("div", {
+            role: failed ? "alert" : "status",
+            "aria-live": failed ? void 0 : "polite",
+            "aria-busy": loading || void 0,
+            style: {
+              position: "absolute",
+              inset: 0,
+              display: "grid",
+              placeItems: "center",
+              alignContent: "center",
+              gap: 8,
+              padding: 16,
+              textAlign: "center",
+              pointerEvents: "none",
+              color: failed ? "var(--dsw-alias-state-error-primary)" : "var(--dsw-alias-label-secondary)"
+            }
+          }, loading && statusIcon("loading"), h("span", null, placeholder || t("rendering")))
+        );
+        const showZoom = !diagnostic || preview;
+        return h(
+          React.Fragment,
+          null,
+          (embedded || showZoom) && h(
+            "div",
+            { style: toolbar },
+            embedded && h("strong", null, t("effectPreview")),
+            showZoom && h(
+              "div",
+              { role: "group", "aria-label": t("preview"), style: { marginInlineStart: "auto", display: "flex", gap: 4, flexWrap: "wrap" } },
+              fullscreen ? h(
+                React.Fragment,
+                null,
+                zoomOutButton,
+                zoomPercentageButton,
+                zoomInButton,
+                fitButton,
+                toolbarButton(toolbarMode, t("closeFullscreen"), "fullscreenExit", { onClick: onClose, ref: closeRef })
+              ) : h(
+                React.Fragment,
+                null,
+                zoomOutButton,
+                fitButton,
+                zoomInButton,
+                toolbarButton(toolbarMode, t("fullscreen"), "fullscreen", { onClick: onFullscreen, disabled: !preview })
+              )
+            )
+          ),
+          h(
+            "div",
+            { ref: bodyRef, tabIndex: bodyRef ? -1 : void 0, style: {
+              display: "flex",
+              flexDirection: "column",
+              minHeight: 0,
+              minWidth: 0,
+              height: fullscreen || fillCard ? void 0 : diagramViewportHeight,
+              flex: fullscreen ? "1 1 0" : fillCard ? "1 0 96px" : void 0
+            } },
+            diagnostic && h("div", {
+              role: "region",
+              "aria-label": t("diagnosticDetails"),
+              tabIndex: 0,
+              style: {
+                flex: preview ? "0 1 auto" : "1 1 auto",
+                minHeight: 0,
+                overflow: "auto",
+                borderBottom: preview ? `1px solid ${subtle}` : void 0
+              }
+            }, diagnostic),
+            diagnostic && preview && h("div", { style: { padding: "4px 8px" } }, note(t("lastPreview"))),
+            diagramCanvas
+          )
+        );
+      }
+      function Fullscreen({ preview, status, failed, close, toolbarMode = "icons" }) {
+        const t = useText();
+        const dialog = useRef3(null);
+        const closeButton = useRef3(null);
+        useLayoutEffect2(() => {
+          const node2 = dialog.current;
+          const previousFocus = document.activeElement;
+          node2.showModal();
+          closeButton.current?.focus();
+          return () => {
+            if (node2.open) node2.close();
+            if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+          };
+        }, []);
+        return h("dialog", {
+          ref: dialog,
+          "aria-label": t("preview"),
+          onCancel: (event) => {
+            event.preventDefault();
+            close();
+          },
+          onClick: (event) => {
+            if (event.target === event.currentTarget) close();
+          },
+          style: {
+            ...pane,
+            padding: 0,
+            margin: "auto",
+            position: "fixed",
+            inset: 0,
+            width: "min(96vw, 1800px)",
+            height: "88vh",
+            maxWidth: "none",
+            color: "inherit",
+            background: layer
+          }
+        }, h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", height: "100%" } },
+          status && h("div", { style: { padding: "6px 8px" } }, note(status, failed)),
+          h(DiagramViewport, { preview, fullscreen: true, toolbarMode, onClose: close, closeRef: closeButton })
+        ));
+      }
+      return { DiagramViewport, Fullscreen };
+    }
+
     // src/client/card.js
-    var { useEffect: useEffect3, useId: useId2, useLayoutEffect: useLayoutEffect2, useRef: useRef3, useState: useState3, useSyncExternalStore } = React;
+    var { useEffect: useEffect4, useId: useId2, useLayoutEffect: useLayoutEffect3, useRef: useRef4, useState: useState4, useSyncExternalStore } = React;
+    var chatView = { height: `calc(${diagramViewportHeight} + 45px)`, minWidth: 0, maxWidth: "100%", overflow: "auto" };
     function createFence({ useText, DiagramViewport, Fullscreen, revision, toolbarPreferences, drafts, previewQueue: previewQueue2 }) {
       return function Card({ code: code2, children, sessionId, streaming, sidebar }) {
         const t = useText();
         const config = useSyncExternalStore(revision.subscribe, revision.snapshot);
         const toolbarMode = useSyncExternalStore(toolbarPreferences.subscribe, toolbarPreferences.snapshot);
-        const anchor = useRef3(null);
-        const [draftKey, setDraftKey] = useState3(null);
+        const anchor = useRef4(null);
+        const [draftKey, setDraftKey] = useState4(null);
         const editorId = useId2();
-        const editor = useRef3(null);
-        const activeViewButton = useRef3(null);
-        const diagramContent = useRef3(null);
-        const viewChosen = useRef3(false);
-        const [jumpLine, setJumpLine] = useState3(null);
-        const download = useRef3(null);
-        const downloads = useRef3(/* @__PURE__ */ new Map());
-        const [view, setView] = useState3("diagram");
-        const [draft, setDraft] = useState3(null);
-        const [fullscreen, setFullscreen] = useState3(false);
-        const [feedback, setFeedback] = useState3(null);
+        const editor = useRef4(null);
+        const activeViewButton = useRef4(null);
+        const diagramContent = useRef4(null);
+        const previewBody = useRef4(null);
+        const viewChosen = useRef4(false);
+        const [jumpLine, setJumpLine] = useState4(null);
+        const download = useRef4(null);
+        const downloads = useRef4(/* @__PURE__ */ new Map());
+        const [view, setView] = useState4("diagram");
+        const [draft, setDraft] = useState4(null);
+        const [fullscreen, setFullscreen] = useState4(false);
+        const [feedback, setFeedback] = useState4(null);
         const copyFeedback = useCopyFeedback();
-        const [exporting, setExporting] = useState3(false);
-        const [approved, setApproved] = useState3(null);
+        const [exporting, setExporting] = useState4(false);
+        const [approved, setApproved] = useState4(null);
         const source = draft ?? code2;
         const isSidebar = Boolean(sidebar);
         const backend = sidebar?.backend;
@@ -1312,9 +1701,9 @@ window.__ModuleLoader__.load({
           serverUrl
         });
         const backendChanged = sidebar && failure?.message === "sidebar_backend_changed";
-        function keepActionFocus(event) {
+        function keepActionFocus(event, fallback = activeViewButton.current) {
           if (event.currentTarget.ownerDocument.activeElement === event.currentTarget) {
-            activeViewButton.current?.focus({ preventScroll: true });
+            fallback?.focus({ preventScroll: true });
           }
         }
         function renderOnServer(event) {
@@ -1328,18 +1717,18 @@ window.__ModuleLoader__.load({
           retry();
           sidebar.reload();
         }
-        useLayoutEffect2(() => {
+        useLayoutEffect3(() => {
           if (jumpLine === null || !editor.current) return;
           selectSourceLine(editor.current, jumpLine);
           setJumpLine(null);
         }, [jumpLine, view]);
-        useLayoutEffect2(() => {
+        useLayoutEffect3(() => {
           if (streaming || isSidebar) return;
           const key = cardDraftKey(anchor.current, sessionId);
           setDraftKey(key);
           setDraft(drafts.get(key, code2));
         }, [streaming, code2, sessionId, isSidebar]);
-        useEffect3(() => {
+        useEffect4(() => {
           if (streaming || isSidebar || failure?.message !== "syntax" || draft !== null || viewChosen.current) return;
           viewChosen.current = true;
           const content3 = diagramContent.current;
@@ -1347,7 +1736,7 @@ window.__ModuleLoader__.load({
             setView((active) => active === "diagram" ? "edit" : active);
           }
         }, [streaming, isSidebar, failure, draft]);
-        useEffect3(() => {
+        useEffect4(() => {
           const urls = downloads.current;
           return () => {
             for (const [url, timer] of urls) {
@@ -1358,6 +1747,7 @@ window.__ModuleLoader__.load({
           };
         }, []);
         function chooseView(next) {
+          if (streaming && next === "edit") return;
           viewChosen.current = true;
           if (next === "source") setApproved(null);
           setView(next);
@@ -1367,6 +1757,7 @@ window.__ModuleLoader__.load({
           setJumpLine(line);
         }
         function changeDraft(next) {
+          if (streaming) return;
           setApproved(null);
           setDraft(next === code2 ? null : next);
           drafts.update(draftKey, code2, next);
@@ -1412,22 +1803,41 @@ window.__ModuleLoader__.load({
         const placeholderState = previewPlaceholderState({ preview, failure, streaming, pending, visible, enabled });
         const loadingPreview = placeholderState === "waiting" || placeholderState === "streaming" || placeholderState === "rendering";
         const failedPreview = placeholderState === "failed";
-        const previewPanel = (embedded) => h(
-          "div",
-          { style: embedded ? { ...pane, flex: "1 1 300px" } : void 0 },
-          staleWhileStreaming && h("div", { style: { padding: 8 } }, note(t("lastPreview"))),
-          (preview || embedded && !isSidebar || loadingPreview || failedPreview) && h(DiagramViewport, {
-            preview,
-            embedded,
-            toolbarMode,
-            onFullscreen: openFullscreen,
-            isSidebar,
-            loading: placeholderState === "streaming" || placeholderState === "rendering",
-            placeholder: failedPreview ? t(failure.message) : placeholderState === "waiting" ? t("waitingPreview") : placeholderState === "streaming" ? t("streaming") : placeholderState === "rendering" ? t("rendering") : null,
-            failed: failedPreview
-          }),
-          !streaming && pending && preview && h("div", { style: { padding: 8 } }, note(t("updating")))
-        );
+        const chatDiagram = !isSidebar && view === "diagram";
+        const syntaxFailure = !streaming && view !== "source" && failure?.message === "syntax";
+        function retryPreview(event) {
+          keepActionFocus(event, syntaxFailure ? previewBody.current ?? void 0 : void 0);
+          retry();
+        }
+        const diagnostic = syntaxFailure && h(SyntaxDiagnostic, {
+          t,
+          diagnostic: failure.diagnostic,
+          source,
+          onJump: jumpToSource,
+          onRetry: needsConsent ? void 0 : retryPreview
+        });
+        const previewPanel = (embedded) => {
+          const fillCard = chatDiagram && !embedded;
+          return h(
+            "div",
+            { style: embedded ? { ...pane, flex: "1 1 300px" } : fillCard ? { display: "flex", flexDirection: "column", flex: "1 0 auto" } : void 0 },
+            staleWhileStreaming && h("div", { style: { padding: 8 } }, note(t("lastPreview"))),
+            (preview || embedded && !isSidebar || loadingPreview || failedPreview) && h(DiagramViewport, {
+              preview,
+              embedded,
+              toolbarMode,
+              onFullscreen: openFullscreen,
+              isSidebar,
+              fillCard,
+              diagnostic,
+              bodyRef: previewBody,
+              loading: placeholderState === "streaming" || placeholderState === "rendering",
+              placeholder: failedPreview && (!fillCard || streaming) ? t(failure.message) : placeholderState === "waiting" ? t("waitingPreview") : placeholderState === "streaming" ? t("streaming") : placeholderState === "rendering" ? t("rendering") : null,
+              failed: failedPreview
+            }),
+            !streaming && pending && preview && h("div", { style: { padding: 8 } }, note(t("updating")))
+          );
+        };
         const backendPanel = isSidebar && !backend?.mode && view !== "source" && h("div", {
           style: { display: "grid", gap: 6, padding: 8, overflowWrap: "anywhere" }
         }, backend?.error ? h(
@@ -1445,24 +1855,21 @@ window.__ModuleLoader__.load({
           preview && !failure && note(t("lastPreview")),
           h("div", null, button(t("sidebarSend"), { onClick: renderOnServer }))
         );
-        const errorPanel = !streaming && view !== "source" && failure && h(
+        const errorPanel = !streaming && view !== "source" && failure && !syntaxFailure && h(
           "div",
           { style: { display: "grid", gap: 6, padding: 8 } },
           note(t(failure.message), true),
           preview && note(t("lastPreview")),
-          failure.message === "syntax" && h(SyntaxDiagnostic, {
-            t,
-            diagnostic: failure.diagnostic,
-            source,
-            onJump: jumpToSource
-          }),
-          backendChanged ? h("div", null, button(t("reload"), { onClick: reloadBackend })) : !needsConsent && h("div", null, button(t("retry"), { onClick: (event) => {
-            if (isSidebar) keepActionFocus(event);
-            retry();
-          } }))
+          backendChanged ? h("div", null, button(t("reload"), { onClick: reloadBackend })) : !needsConsent && h("div", null, button(t("retry"), { onClick: retryPreview }))
         );
         const codeView = () => draft === null ? sidebar ? h("span", { hidden: true, "data-dsh-plantuml-native-source": "" }) : children : h("pre", {
-          style: { ...codeStyle, margin: 0, padding: 12, whiteSpace: "pre", overflow: "auto", maxHeight: "55vh" }
+          style: {
+            ...codeStyle,
+            margin: 0,
+            padding: 12,
+            whiteSpace: "pre",
+            ...isSidebar && { overflow: "auto", maxHeight: "55vh" }
+          }
         }, source);
         return h(
           "section",
@@ -1481,6 +1888,7 @@ window.__ModuleLoader__.load({
               ["diagram", "source", "edit"].map((tab) => toolbarButton(toolbarMode, t(tab), tab === "source" ? "code" : tab, {
                 key: tab,
                 ref: view === tab ? activeViewButton : void 0,
+                ...streaming && tab === "edit" && { disabled: true, title: t("editAfterGeneration") },
                 "aria-pressed": view === tab,
                 onClick: () => chooseView(tab)
               }, view === tab))
@@ -1504,13 +1912,17 @@ window.__ModuleLoader__.load({
             h("a", { ref: download, hidden: true })
           ),
           feedback && h("div", { style: { padding: "4px 8px" } }, note(t(feedback.message), feedback.error)),
-          errorPanel,
+          !chatDiagram && errorPanel,
           backendPanel,
           serverPanel,
-          view === "source" && codeView(),
+          view === "source" && (isSidebar ? codeView() : h("div", { style: chatView, tabIndex: 0, role: "region", "aria-label": t("source") }, codeView())),
           view === "diagram" && h(
             "div",
-            { ref: diagramContent },
+            {
+              ref: diagramContent,
+              style: chatDiagram ? { ...chatView, display: "flex", flexDirection: "column" } : void 0
+            },
+            chatDiagram && errorPanel,
             (visible || preview || loadingPreview || failedPreview) && previewPanel(false),
             !preview && !loadingPreview && !failedPreview && codeView()
           ),
@@ -1524,13 +1936,14 @@ window.__ModuleLoader__.load({
                 "div",
                 { style: toolbar },
                 h("label", { htmlFor: editorId, style: { fontWeight: 600 } }, t("editor")),
-                button(t("restoreOriginal"), { disabled: draft === null, onClick: () => changeDraft(code2) })
+                button(t("restoreOriginal"), { disabled: streaming || draft === null, onClick: () => changeDraft(code2) })
               ),
               h("textarea", {
                 ref: editor,
                 id: editorId,
                 "aria-describedby": `${editorId}-hint`,
                 value: source,
+                readOnly: streaming,
                 spellCheck: false,
                 wrap: "off",
                 onChange: (event) => changeDraft(event.target.value),
@@ -1593,7 +2006,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/client/settings.js
-    var { useEffect: useEffect4, useId: useId3, useRef: useRef4, useState: useState4 } = React;
+    var { useEffect: useEffect5, useId: useId3, useRef: useRef5, useState: useState5 } = React;
     var defaultAppearance = {
       theme: "default",
       drawing: "standard",
@@ -1635,13 +2048,13 @@ window.__ModuleLoader__.load({
     function draftFromStatus(status) {
       return { ...status.config, toolbarMode: status.config.toolbarMode ?? "icons", promptText: effectivePromptText(status) };
     }
-    function createSettings(useText, refresh, updateToolbarMode) {
+    function createSettings(useText, refresh, toolbarPreferences) {
       function StylePreview({ payload, pauseReason, reload }) {
         const t = useText();
-        const [attempt, setAttempt] = useState4(0);
-        const [result, setResult] = useState4(null);
+        const [attempt, setAttempt] = useState5(0);
+        const [result, setResult] = useState5(null);
         const current = result?.payload === payload && result?.attempt === attempt ? result : null;
-        useEffect4(() => {
+        useEffect5(() => {
           if (!payload) return;
           const controller = new AbortController();
           const timer = setTimeout(async () => {
@@ -1853,20 +2266,28 @@ window.__ModuleLoader__.load({
       function Settings() {
         const t = useText();
         const inputId = useId3();
-        const [status, setStatus] = useState4(null);
-        const [draft, setDraft] = useState4(null);
-        const [operation, setOperation] = useState4("loading");
-        const [message, setMessage] = useState4(null);
-        const [loadCount, setLoadCount] = useState4(0);
-        const pending = useRef4(null);
+        const [status, setStatus] = useState5(null);
+        const [draft, setDraft] = useState5(null);
+        const [operation, setOperation] = useState5("loading");
+        const [message, setMessage] = useState5(null);
+        const [loadCount, setLoadCount] = useState5(0);
+        const pending = useRef5(null);
+        const toolbarOwner = useRef5(null);
+        const toolbarDirty = Boolean(draft && draft.toolbarMode !== (status?.config.toolbarMode ?? "icons"));
+        const toolbarPreview = toolbarDirty ? draft.toolbarMode : null;
+        useEffect5(() => {
+          if (toolbarPreview !== null) return toolbarPreferences.preview(toolbarOwner, toolbarPreview);
+        }, [toolbarOwner, toolbarPreview]);
         function applyStatus(next) {
           setStatus(next);
           setDraft(draftFromStatus(next));
-          updateToolbarMode(next.config.toolbarMode ?? "icons");
+          toolbarPreferences.setSaved(next.config.toolbarMode ?? "icons");
         }
-        useEffect4(() => {
+        useEffect5(() => {
           const controller = new AbortController();
-          void request(null, controller.signal).then(applyStatus, (error) => {
+          void request(null, controller.signal).then((next) => {
+            if (!controller.signal.aborted) applyStatus(next);
+          }, (error) => {
             if (!controller.signal.aborted) setMessage({ text: error.message, error: true });
           }).finally(() => {
             if (!controller.signal.aborted) setOperation(null);
@@ -1896,7 +2317,6 @@ window.__ModuleLoader__.load({
         const sidebarAutoRender = draft.mode === "server" && Boolean(draft.serverUrl?.trim()) && draft.sidebarAutoServerUrl === draft.serverUrl;
         const consentDirty = (draft.sidebarAutoServerUrl ?? "") !== (status.config.sidebarAutoServerUrl ?? "");
         const renderDirty = backendDirty || styleDirty || consentDirty;
-        const toolbarDirty = draft.toolbarMode !== (status.config.toolbarMode ?? "icons");
         const promptAvailable = typeof status.defaultPrompt === "string";
         const { promptEnabled, promptText, ...renderDraft } = draft;
         const promptChanges = {};
@@ -1938,7 +2358,6 @@ window.__ModuleLoader__.load({
             [field]: value,
             ...field === "serverUrl" && value !== previous3.serverUrl && { sidebarAutoServerUrl: "" }
           }));
-          if (field === "toolbarMode") updateToolbarMode(value);
           setMessage(null);
         }
         function updateStyle(field, value) {
@@ -1951,7 +2370,6 @@ window.__ModuleLoader__.load({
         }
         function discard() {
           setDraft(draftFromStatus(status));
-          updateToolbarMode(status.config.toolbarMode ?? "icons");
           setMessage(null);
         }
         const disabled = busy || !status.writable;
@@ -9185,7 +9603,7 @@ window.__ModuleLoader__.load({
     var seatAttribute = "data-dsh-plantuml-sidebar-seat";
     var seatSelector = `[${seatAttribute}]`;
     var style = `${frameSelector} ${documentSelector} ${seatSelector}:has([data-dsh-plantuml-sidebar-card]):not(:has([data-dsh-plantuml-native-source])) + .md-code-block:not(:focus-within) { display: none; }`;
-    var { useEffect: useEffect5, useLayoutEffect: useLayoutEffect3, useRef: useRef5, useState: useState5, useSyncExternalStore: useSyncExternalStore2 } = React;
+    var { useEffect: useEffect6, useLayoutEffect: useLayoutEffect4, useRef: useRef6, useState: useState6, useSyncExternalStore: useSyncExternalStore2 } = React;
     function* renderedFences(markdown) {
       for (const block of markdown?.querySelectorAll(".md-code-block") ?? []) {
         if (block.closest("[data-document-markdown]") !== markdown || block.closest(seatSelector)) continue;
@@ -9253,9 +9671,9 @@ window.__ModuleLoader__.load({
       };
     }
     function useSidebarBackend(active, config) {
-      const [reload, setReload] = useState5(0);
-      const [result, setResult] = useState5(null);
-      useEffect5(() => {
+      const [reload, setReload] = useState6(0);
+      const [result, setResult] = useState6(null);
+      useEffect6(() => {
         if (!active) return;
         const controller = new AbortController();
         function finish(next) {
@@ -9275,12 +9693,12 @@ window.__ModuleLoader__.load({
     }
     function createMarkdownAction(Card, revision) {
       function MarkdownCards({ text: text4, eof }) {
-        const anchor = useRef5(null);
-        const watcher = useRef5(null);
-        const [cards, setCards] = useState5([]);
+        const anchor = useRef6(null);
+        const watcher = useRef6(null);
+        const [cards, setCards] = useState6([]);
         const config = useSyncExternalStore2(revision.subscribe, revision.snapshot);
         const sidebar = useSidebarBackend(cards.length > 0, config);
-        useLayoutEffect3(() => {
+        useLayoutEffect4(() => {
           const frame = anchor.current.closest(frameSelector);
           if (!frame) return;
           const watch = watchMarkdown(frame, setCards);
@@ -9290,7 +9708,7 @@ window.__ModuleLoader__.load({
             watch.dispose();
           };
         }, []);
-        useLayoutEffect3(() => {
+        useLayoutEffect4(() => {
           watcher.current?.update(text4, eof);
         }, [text4, eof]);
         return h(
@@ -9308,332 +9726,29 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // src/client/viewport.js
-    var { useEffect: useEffect6, useLayoutEffect: useLayoutEffect4, useRef: useRef6, useState: useState6 } = React;
-    var clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-    function createViewport(useText) {
-      function DiagramViewport({
-        preview,
-        fullscreen = false,
-        embedded = false,
-        toolbarMode = "icons",
-        onFullscreen,
-        onClose,
-        closeRef,
-        isSidebar,
-        loading = false,
-        placeholder = null,
-        failed = false
-      }) {
-        const t = useText();
-        const canvas = useRef6(null);
-        const position2 = useRef6(null);
-        const pointers = useRef6(/* @__PURE__ */ new Map());
-        const gesture = useRef6(null);
-        const lastTap = useRef6(null);
-        const lastTouchZoom = useRef6(-Infinity);
-        const [size, setSize] = useState6({ width: 0, height: 0 });
-        const [zoom, setZoom] = useState6(null);
-        const [dragging, setDragging] = useState6(false);
-        const fit = preview && size.width && size.height ? Math.min(1, Math.max(1, size.width - 16) / preview.width, Math.max(1, size.height - 16) / preview.height) : 1;
-        const scale = zoom ?? fit;
-        const zoomLabel = `${Math.round(scale * 100)}%`;
-        const minZoom = Math.min(fit, 0.1);
-        const width = Math.max(1, Math.round((preview?.width ?? 1) * scale));
-        const height = Math.max(1, Math.round((preview?.height ?? 1) * scale));
-        const overflow = width + 16 > size.width || height + 16 > size.height;
-        useLayoutEffect4(() => {
-          const node2 = canvas.current;
-          const measure = () => setSize((previous3) => {
-            const width2 = node2.clientWidth;
-            const height2 = node2.clientHeight;
-            return previous3.width === width2 && previous3.height === height2 ? previous3 : { width: width2, height: height2 };
-          });
-          measure();
-          const observer = new ResizeObserver(measure);
-          observer.observe(node2);
-          return () => observer.disconnect();
-        }, []);
-        useLayoutEffect4(() => {
-          const node2 = canvas.current;
-          const next = position2.current;
-          if (!next) return;
-          position2.current = null;
-          node2.scrollLeft = (Math.max(node2.clientWidth, width + 16) - width) / 2 + next.x * width - next.offsetX;
-          node2.scrollTop = (Math.max(node2.clientHeight, height + 16) - height) / 2 + next.y * height - next.offsetY;
-        }, [width, height, zoom]);
-        function adjust(target, event) {
-          if (!preview) return;
-          const next = target === null ? fit : clamp(target, minZoom, 8);
-          const requested = target === null ? null : next;
-          if (requested === zoom) return;
-          const node2 = canvas.current;
-          const area = node2.getBoundingClientRect();
-          const offsetX = event ? event.clientX - area.left : node2.clientWidth / 2;
-          const offsetY = event ? event.clientY - area.top : node2.clientHeight / 2;
-          position2.current = {
-            x: (node2.scrollLeft + offsetX - (Math.max(node2.clientWidth, width + 16) - width) / 2) / width,
-            y: (node2.scrollTop + offsetY - (Math.max(node2.clientHeight, height + 16) - height) / 2) / height,
-            offsetX,
-            offsetY
-          };
-          setZoom(requested);
-        }
-        useEffect6(() => {
-          if (!fullscreen || !preview) return;
-          const node2 = canvas.current;
-          const wheel = (event) => {
-            event.preventDefault();
-            const factor = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 180 : 1;
-            adjust(scale * Math.exp(-clamp(event.deltaY * factor, -300, 300) * 3e-3), event);
-          };
-          node2.addEventListener("wheel", wheel, { passive: false });
-          return () => node2.removeEventListener("wheel", wheel);
-        }, [fullscreen, preview, scale, size, zoom]);
-        function toggleZoom(event) {
-          adjust(zoom === null ? Math.max(1, fit * 1.6) : null, event);
-        }
-        function pointerDown(event) {
-          if (!preview || event.button !== 0 || isSidebar && event.pointerType === "touch" || event.pointerType !== "touch" && !overflow) return;
-          if (pointers.current.size >= 2) return;
-          const point3 = { x: event.clientX, y: event.clientY };
-          pointers.current.set(event.pointerId, point3);
-          const node2 = event.currentTarget;
-          node2.setPointerCapture(event.pointerId);
-          if (pointers.current.size === 2) {
-            const [a, b] = pointers.current.values();
-            gesture.current = { pinch: true, distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), scale };
-            lastTap.current = null;
-          } else {
-            gesture.current = { point: point3, left: node2.scrollLeft, top: node2.scrollTop, moved: false };
-          }
-        }
-        function pointerMove(event) {
-          if (!pointers.current.has(event.pointerId)) return;
-          pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-          const start = gesture.current;
-          if (start?.pinch && pointers.current.size === 2) {
-            const [a, b] = pointers.current.values();
-            const distance = Math.hypot(a.x - b.x, a.y - b.y);
-            adjust(start.scale * distance / start.distance, { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
-          } else if (start && !start.pinch) {
-            const dx = event.clientX - start.point.x;
-            const dy = event.clientY - start.point.y;
-            if (!start.moved && Math.hypot(dx, dy) < 4) return;
-            start.moved = true;
-            if (!overflow) return;
-            setDragging(true);
-            const node2 = event.currentTarget;
-            node2.scrollLeft = start.left - dx;
-            node2.scrollTop = start.top - dy;
-          }
-        }
-        function pointerEnd(event) {
-          if (!pointers.current.delete(event.pointerId)) return;
-          if (pointers.current.size) return;
-          const start = gesture.current;
-          gesture.current = null;
-          setDragging(false);
-          if (event.type !== "pointerup" || event.pointerType !== "touch" || !start || start.pinch || start.moved) {
-            lastTap.current = null;
-            return;
-          }
-          const now = performance.now();
-          const previous3 = lastTap.current;
-          if (previous3 && now - previous3.time < 300 && Math.hypot(event.clientX - previous3.x, event.clientY - previous3.y) < 24) {
-            lastTap.current = null;
-            lastTouchZoom.current = now;
-            toggleZoom(event);
-          } else {
-            lastTap.current = { time: now, x: event.clientX, y: event.clientY };
-          }
-        }
-        const zoomOutButton = toolbarButton(toolbarMode, "\u2212", "zoomOut", {
-          "aria-label": t("zoomOut"),
-          title: t("zoomOut"),
-          disabled: !preview || scale <= minZoom,
-          onClick: () => adjust(scale / 1.25)
-        });
-        const zoomInButton = toolbarButton(toolbarMode, "+", "zoomIn", {
-          "aria-label": t("zoomIn"),
-          title: t("zoomIn"),
-          disabled: !preview || scale >= 8,
-          onClick: () => adjust(scale * 1.25)
-        });
-        const fitButton = toolbarButton(toolbarMode, t(fullscreen ? "fitWindow" : "fitShort"), "fit", {
-          "aria-label": t(fullscreen ? "fitWindow" : "fit"),
-          title: t(fullscreen ? "fitWindow" : "fit"),
-          disabled: !preview,
-          onClick: () => adjust(null)
-        });
-        const zoomPercentageButton = button(zoomLabel, {
-          "aria-label": `${zoomLabel}, ${t("resetZoom")}`,
-          title: t("resetZoom"),
-          disabled: !preview,
-          onClick: () => adjust(1),
-          style: {
-            boxSizing: "border-box",
-            height: 32,
-            minWidth: 58,
-            padding: "4px 8px",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center"
-          }
-        });
-        const hasPlaceholder = loading || placeholder;
-        return h(
-          React.Fragment,
-          null,
-          h(
-            "div",
-            { style: toolbar },
-            embedded && h("strong", null, t("effectPreview")),
-            h(
-              "div",
-              { role: "group", "aria-label": t("preview"), style: { marginInlineStart: "auto", display: "flex", gap: 4, flexWrap: "wrap" } },
-              fullscreen ? h(
-                React.Fragment,
-                null,
-                zoomOutButton,
-                zoomPercentageButton,
-                zoomInButton,
-                fitButton,
-                toolbarButton(toolbarMode, t("closeFullscreen"), "fullscreenExit", { onClick: onClose, ref: closeRef })
-              ) : h(
-                React.Fragment,
-                null,
-                zoomOutButton,
-                fitButton,
-                zoomInButton,
-                toolbarButton(toolbarMode, t("fullscreen"), "fullscreen", { onClick: onFullscreen, disabled: !preview })
-              )
-            )
-          ),
-          h(
-            "div",
-            {
-              ref: canvas,
-              tabIndex: preview ? 0 : void 0,
-              role: "region",
-              "aria-label": t("preview"),
-              onPointerDown: pointerDown,
-              onPointerMove: pointerMove,
-              onPointerUp: pointerEnd,
-              onPointerCancel: pointerEnd,
-              onLostPointerCapture: pointerEnd,
-              onDoubleClick: (event) => {
-                if (!event.nativeEvent.sourceCapabilities?.firesTouchEvents && performance.now() - lastTouchZoom.current > 350) {
-                  toggleZoom(event);
-                }
-              },
-              style: {
-                height: fullscreen ? void 0 : "clamp(210px, 44vh, 430px)",
-                flex: fullscreen ? "1 1 0" : void 0,
-                minHeight: 0,
-                overflow: "auto",
-                position: "relative",
-                background: layer,
-                cursor: dragging ? "grabbing" : preview && overflow ? "grab" : void 0,
-                touchAction: preview ? fullscreen ? "none" : "pan-y" : void 0
-              }
-            },
-            preview && h("div", {
-              style: {
-                display: "grid",
-                placeItems: "center",
-                boxSizing: "content-box",
-                padding: 8,
-                width: `max(calc(100% - 16px), ${width}px)`,
-                height: `max(calc(100% - 16px), ${height}px)`
-              }
-            }, h("img", {
-              src: preview.url,
-              alt: t("preview"),
-              draggable: false,
-              style: { display: "block", width, height, maxWidth: "none", maxHeight: "none", userSelect: "none", touchAction: isSidebar ? "pan-y" : "none" }
-            })),
-            hasPlaceholder && h("div", {
-              role: failed ? "alert" : "status",
-              "aria-live": failed ? void 0 : "polite",
-              "aria-busy": loading || void 0,
-              style: {
-                position: "absolute",
-                inset: 0,
-                display: "grid",
-                placeItems: "center",
-                alignContent: "center",
-                gap: 8,
-                padding: 16,
-                textAlign: "center",
-                pointerEvents: "none",
-                color: failed ? "var(--dsw-alias-state-error-primary)" : "var(--dsw-alias-label-secondary)"
-              }
-            }, loading && statusIcon("loading"), h("span", null, placeholder || t("rendering")))
-          )
-        );
-      }
-      function Fullscreen({ preview, status, failed, close, toolbarMode = "icons" }) {
-        const t = useText();
-        const dialog = useRef6(null);
-        const closeButton = useRef6(null);
-        useLayoutEffect4(() => {
-          const node2 = dialog.current;
-          const previousFocus = document.activeElement;
-          node2.showModal();
-          closeButton.current?.focus();
-          return () => {
-            if (node2.open) node2.close();
-            if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
-          };
-        }, []);
-        return h("dialog", {
-          ref: dialog,
-          "aria-label": t("preview"),
-          onCancel: (event) => {
-            event.preventDefault();
-            close();
-          },
-          onClick: (event) => {
-            if (event.target === event.currentTarget) close();
-          },
-          style: {
-            ...pane,
-            padding: 0,
-            margin: "auto",
-            position: "fixed",
-            inset: 0,
-            width: "min(96vw, 1800px)",
-            height: "88vh",
-            maxWidth: "none",
-            color: "inherit",
-            background: layer
-          }
-        }, h(
-          "div",
-          { style: { display: "flex", flexDirection: "column", height: "100%" } },
-          status && h("div", { style: { padding: "6px 8px" } }, note(status, failed)),
-          h(DiagramViewport, { preview, fullscreen: true, toolbarMode, onClose: close, closeRef: closeButton })
-        ));
-      }
-      return { DiagramViewport, Fullscreen };
-    }
-
     // src/client/plugin.js
     var { useSyncExternalStore: useSyncExternalStore3 } = React;
     var NS = "dsh-plantuml";
     var SETTINGS = "plugins.bundle.config";
     var previewQueue = createPreviewQueue(2);
     function createToolbarPreferences() {
-      let mode = "icons";
+      let saved = "icons";
+      let mode = saved;
       let revision = 0;
       const listeners = /* @__PURE__ */ new Set();
-      function set(next) {
-        if (next !== "icons" && next !== "text") return;
-        revision++;
+      const previews = /* @__PURE__ */ new Map();
+      function publish() {
+        let next = saved;
+        for (const preview of previews.values()) next = preview;
         if (mode === next) return;
         mode = next;
         for (const listener of listeners) listener();
+      }
+      function setSaved(next) {
+        if (next !== "icons" && next !== "text") return;
+        revision++;
+        saved = next;
+        publish();
       }
       return {
         snapshot: () => mode,
@@ -9641,12 +9756,20 @@ window.__ModuleLoader__.load({
           listeners.add(listener);
           return () => listeners.delete(listener);
         },
-        set,
+        setSaved,
+        preview(owner, next) {
+          previews.set(owner, next);
+          publish();
+          return () => {
+            previews.delete(owner);
+            publish();
+          };
+        },
         async load(signal) {
           const startedAt = revision;
           try {
             const status = await request(null, signal);
-            if (revision === startedAt) set(status?.config?.toolbarMode ?? "icons");
+            if (!signal.aborted && revision === startedAt) setSaved(status?.config?.toolbarMode ?? "icons");
           } catch {
           }
         }
@@ -9681,7 +9804,7 @@ window.__ModuleLoader__.load({
       }
       const viewport = createViewport(useText);
       const Fence = createFence({ ...viewport, useText, revision, toolbarPreferences, drafts: createDraftStore(), previewQueue });
-      const Settings = createSettings(useText, refresh, toolbarPreferences.set);
+      const Settings = createSettings(useText, refresh, toolbarPreferences);
       ctx.effect(() => ctx.locale.register(NS, "en", en));
       ctx.effect(() => ctx.locale.register(NS, "zh", zh));
       for (const key of ["plantuml", "puml"]) {

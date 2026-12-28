@@ -16,13 +16,17 @@ export function useCardPreview({ anchor, code, draft, streaming, config, enabled
   const requested = item => item && item.config === config && item.code === renderSource && item.attempt === attempt;
   const current = requested(preview) ? preview : null;
   const failure = requested(error) ? error : null;
-  const pending = visible && renderSource !== null && enabled && !current && !failure;
+  // A chat snapshot selected in Diagram can finish in Code, without restarting on a view switch.
+  // Sidebar requests must still stop when the view or per-block consent changes.
+  const keepEarly = action === 'render' && draft === null && early !== null
+    && early.config === config && early.source === renderSource;
+  const pending = visible && renderSource !== null && (enabled || keepEarly) && !current && !failure;
 
   useEffect(() => {
-    if (!streaming || !nearViewport || early) return;
+    if (!streaming || !nearViewport || !enabled || early) return;
     const complete = completedStreamingSource(code);
     if (complete !== null) setEarly({ source: complete, config });
-  }, [streaming, nearViewport, early, code, config]);
+  }, [streaming, nearViewport, enabled, early, code, config]);
 
   const observeVisibility = !visible || (streaming && !early);
   useEffect(() => {

@@ -216,8 +216,13 @@ export function apply(ctx, config) {
             const edit = prepareSettingsEdit(saved, body.config);
             saving = true;
             try {
-              await editor.edit(entry, edit);
-            } catch {
+              await editor.edit(entry, current => {
+                // The editor can reconcile a newer profile before it calls this function under its write lock.
+                if (!sameSettings(savedFields(current), saved)) throw new RenderError('conflict', 409);
+                return edit(current);
+              });
+            } catch (error) {
+              if (error instanceof RenderError && error.code === 'conflict') throw error;
               throw new RenderError('save_failed', 409);
             } finally {
               saving = false;

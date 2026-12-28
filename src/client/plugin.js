@@ -17,15 +17,23 @@ const SETTINGS = 'plugins.bundle.config';
 const previewQueue = createPreviewQueue(2);
 
 function createToolbarPreferences() {
-  let mode = 'icons';
+  let saved = 'icons';
+  let mode = saved;
   let revision = 0;
   const listeners = new Set();
-  function set(next) {
-    if (next !== 'icons' && next !== 'text') return;
-    revision++;
+  const previews = new Map();
+  function publish() {
+    let next = saved;
+    for (const preview of previews.values()) next = preview;
     if (mode === next) return;
     mode = next;
     for (const listener of listeners) listener();
+  }
+  function setSaved(next) {
+    if (next !== 'icons' && next !== 'text') return;
+    revision++;
+    saved = next;
+    publish();
   }
   return {
     snapshot: () => mode,
@@ -33,12 +41,20 @@ function createToolbarPreferences() {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    set,
+    setSaved,
+    preview(owner, next) {
+      previews.set(owner, next);
+      publish();
+      return () => {
+        previews.delete(owner);
+        publish();
+      };
+    },
     async load(signal) {
       const startedAt = revision;
       try {
         const status = await request(null, signal);
-        if (revision === startedAt) set(status?.config?.toolbarMode ?? 'icons');
+        if (!signal.aborted && revision === startedAt) setSaved(status?.config?.toolbarMode ?? 'icons');
       } catch { /* The icon default remains usable when settings are unavailable. */ }
     },
   };
@@ -75,7 +91,7 @@ export function apply(ctx) {
 
   const viewport = createViewport(useText);
   const Fence = createFence({ ...viewport, useText, revision, toolbarPreferences, drafts: createDraftStore(), previewQueue });
-  const Settings = createSettings(useText, refresh, toolbarPreferences.set);
+  const Settings = createSettings(useText, refresh, toolbarPreferences);
   ctx.effect(() => ctx.locale.register(NS, 'en', en));
   ctx.effect(() => ctx.locale.register(NS, 'zh', zh));
   for (const key of ['plantuml', 'puml']) {

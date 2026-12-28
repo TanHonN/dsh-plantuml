@@ -33,7 +33,7 @@ function draftFromStatus(status) {
   return { ...status.config, toolbarMode: status.config.toolbarMode ?? 'icons', promptText: effectivePromptText(status) };
 }
 
-export function createSettings(useText, refresh, updateToolbarMode) {
+export function createSettings(useText, refresh, toolbarPreferences) {
   function StylePreview({ payload, pauseReason, reload }) {
     const t = useText();
     const [attempt, setAttempt] = useState(0);
@@ -179,14 +179,22 @@ export function createSettings(useText, refresh, updateToolbarMode) {
     const [message, setMessage] = useState(null);
     const [loadCount, setLoadCount] = useState(0);
     const pending = useRef(null);
+    const toolbarOwner = useRef(null);
+    const toolbarDirty = Boolean(draft && draft.toolbarMode !== (status?.config.toolbarMode ?? 'icons'));
+    const toolbarPreview = toolbarDirty ? draft.toolbarMode : null;
+    useEffect(() => {
+      if (toolbarPreview !== null) return toolbarPreferences.preview(toolbarOwner, toolbarPreview);
+    }, [toolbarOwner, toolbarPreview]);
     function applyStatus(next) {
       setStatus(next);
       setDraft(draftFromStatus(next));
-      updateToolbarMode(next.config.toolbarMode ?? 'icons');
+      toolbarPreferences.setSaved(next.config.toolbarMode ?? 'icons');
     }
     useEffect(() => {
       const controller = new AbortController();
-      void request(null, controller.signal).then(applyStatus, error => {
+      void request(null, controller.signal).then(next => {
+        if (!controller.signal.aborted) applyStatus(next);
+      }, error => {
         if (!controller.signal.aborted) setMessage({ text: error.message, error: true });
       }).finally(() => {
         if (!controller.signal.aborted) setOperation(null);
@@ -212,7 +220,6 @@ export function createSettings(useText, refresh, updateToolbarMode) {
       && draft.sidebarAutoServerUrl === draft.serverUrl;
     const consentDirty = (draft.sidebarAutoServerUrl ?? '') !== (status.config.sidebarAutoServerUrl ?? '');
     const renderDirty = backendDirty || styleDirty || consentDirty;
-    const toolbarDirty = draft.toolbarMode !== (status.config.toolbarMode ?? 'icons');
     const promptAvailable = typeof status.defaultPrompt === 'string';
     const { promptEnabled, promptText, ...renderDraft } = draft;
     // The textarea shows the effective default; only persist fields the user edits.
@@ -252,7 +259,6 @@ export function createSettings(useText, refresh, updateToolbarMode) {
         ...previous, [field]: value,
         ...(field === 'serverUrl' && value !== previous.serverUrl && { sidebarAutoServerUrl: '' }),
       }));
-      if (field === 'toolbarMode') updateToolbarMode(value);
       setMessage(null);
     }
     function updateStyle(field, value) {
@@ -265,7 +271,6 @@ export function createSettings(useText, refresh, updateToolbarMode) {
     }
     function discard() {
       setDraft(draftFromStatus(status));
-      updateToolbarMode(status.config.toolbarMode ?? 'icons');
       setMessage(null);
     }
     const disabled = busy || !status.writable;

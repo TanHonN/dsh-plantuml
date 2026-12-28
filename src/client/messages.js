@@ -1,10 +1,11 @@
 export const en = {
   diagram: 'Diagram', source: 'Code', edit: 'Edit', retry: 'Retry', preview: 'PlantUML diagram',
+  editAfterGeneration: 'Edit is available after the reply finishes.',
   editor: 'PlantUML source', restoreOriginal: 'Restore original', draftHint: 'This draft stays in the card. Copy or export it to keep it.',
   sessionDraftHint: 'This draft stays in the conversation until the page is refreshed. Copy or export it to keep it.',
   copySource: 'Copy source', copyShort: 'Copy', copied: 'Source copied.', copiedShort: 'Copied', copyFailed: 'Could not copy. You can select the text in Code or Edit.',
-  diagnosticLine: 'Line {line}', goToLine: 'Go to line {line}', diagnosticDetails: 'Error details',
-  diagnosticNoLine: 'This error could not be located in the current source.',
+  syntaxTitle: 'PlantUML syntax error', diagnosticLine: 'Line {line}', goToLine: 'Go to line {line}', diagnosticDetails: 'Error details',
+  diagnosticNoLine: 'This error could not be located in the current source.', diagnosticNoDetail: 'The renderer did not provide more details.',
   copyDiagnostic: 'Copy diagnostics', includeSource: 'Include diagram source',
   diagnosticCopied: 'Diagnostics copied.', diagnosticCopiedShort: 'Copied', diagnosticCopyFailed: 'Could not copy. Select the diagnostic text to copy it manually.',
   export: 'Export', exportSource: 'Download .puml', exportSvg: 'Download SVG', exportPng: 'Download PNG',
@@ -65,11 +66,12 @@ export const en = {
 };
 export const zh = {
   diagram: '图形', source: '代码', edit: '编辑', retry: '重试', preview: 'PlantUML 图',
+  editAfterGeneration: '回复生成结束后可编辑。',
   editor: 'PlantUML 源码', restoreOriginal: '恢复原文', draftHint: '草稿保留在当前卡片中，可通过复制或导出保存。',
   sessionDraftHint: '草稿随会话保留到页面刷新前，可通过复制或导出保存。',
   copySource: '复制源码', copyShort: '复制', copied: '已复制源码。', copiedShort: '已复制', copyFailed: '复制失败，可在「代码」或「编辑」中手动选取。',
-  diagnosticLine: '第 {line} 行', goToLine: '定位到第 {line} 行', diagnosticDetails: '错误详情',
-  diagnosticNoLine: '无法在当前源码中定位此错误。',
+  syntaxTitle: 'PlantUML 语法错误', diagnosticLine: '第 {line} 行', goToLine: '定位到第 {line} 行', diagnosticDetails: '错误详情',
+  diagnosticNoLine: '无法在当前源码中定位此错误。', diagnosticNoDetail: '渲染器未提供更多详情。',
   copyDiagnostic: '复制诊断', includeSource: '附上图表源码',
   diagnosticCopied: '已复制诊断。', diagnosticCopiedShort: '已复制', diagnosticCopyFailed: '复制失败，可手动选取诊断文字。',
   export: '导出', exportSource: '下载 .puml', exportSvg: '下载 SVG', exportPng: '下载 PNG',
