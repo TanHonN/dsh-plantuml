@@ -3,10 +3,17 @@ name: Verify
 on:
   workflow_call:
     inputs:
-      ref:
-        description: Git ref to verify; defaults to the caller's commit.
+      release-tag:
+        description: When set, verify the version and retain the checked archive for Release.
         required: false
         type: string
+    outputs:
+      archive-name:
+        value: ${{ jobs.check.outputs.archive-name }}
+      archive-sha256:
+        value: ${{ jobs.check.outputs.archive-sha256 }}
+      artifact-id:
+        value: ${{ jobs.check.outputs.artifact-id }}
 
 permissions:
   contents: read
@@ -16,14 +23,32 @@ jobs:
     name: Check, render, and verify package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      archive-name: ${{ steps.release-archive.outputs.name }}
+      archive-sha256: ${{ steps.release-archive.outputs.sha256 }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22.x'
+
+      - name: Check the requested release version
+        if: inputs.release-tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./package.json").version')"
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ || "$RELEASE_TAG" != "v$version" ]]; then
+            echo "Release tag must be stable and match package.json (v$version)." >&2
+            exit 1
+          fi
+
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -44,6 +69,8 @@ jobs:
           url="https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION}.jar"
           curl --fail --silent --show-error --location --retry 3 --connect-timeout 10 --max-time 120 "$url" --output "$jar"
           printf '%s  %s\n' "$PLANTUML_SHA256" "$jar" | sha256sum --check
+          # Expand the JAR path when the generated wrapper runs, not while writing it.
+          # shellcheck disable=SC2016
           printf '%s\n' '#!/bin/sh' 'exec java -Djava.awt.headless=true -jar "$DSH_PLANTUML_TEST_JAR" "$@"' > "$renderer_dir/plantuml"
           chmod +x "$renderer_dir/plantuml"
           printf 'DSH_PLANTUML_TEST_JAR=%s\n' "$jar" >> "$GITHUB_ENV"
@@ -58,3 +85,26 @@ jobs:
         run: |
           npm run pack:local
           node scripts/check-package.js
+
+      - name: Record the verified Release archive
+        id: release-archive
+        if: inputs.release-tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="dsh-plantuml-${RELEASE_TAG#v}.tgz"
+          digest="$(sha256sum "dist/$archive")"
+          printf 'name=%s\nsha256=%s\n' "$archive" "${digest%% *}" >> "$GITHUB_OUTPUT"
+
+      - name: Transfer the verified archive to the Release job
+        id: upload
+        if: inputs.release-tag != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: verified-release-package-${{ github.run_attempt }}
+          path: dist/${{ steps.release-archive.outputs.name }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

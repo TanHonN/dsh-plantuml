@@ -1,35 +1,104 @@
 name: Release
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Published GitHub Release tag to publish or retry (for example, v0.1.4)
+        description: Version tag matching package.json on main (or an existing Release tag for verify-only)
         required: true
         type: string
+      mode:
+        description: Build and release on GitHub and npm, or only check an already published version
+        type: choice
+        default: publish
+        options:
+          - publish
+          - verify-only
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   verify:
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'publish'
     uses: ./.github/workflows/verify.yml
     with:
-      ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+      release-tag: ${{ inputs.tag }}
+
+  github-release:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      RELEASE_SHA: ${{ github.sha }}
+      ARCHIVE_NAME: ${{ needs.verify.outputs.archive-name }}
+      ARCHIVE_SHA256: ${{ needs.verify.outputs.archive-sha256 }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require the verified archive reference
+        env:
+          ARTIFACT_ID: ${{ needs.verify.outputs.artifact-id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$ARCHIVE_NAME" == "dsh-plantuml-${RELEASE_TAG#v}.tgz" ]]
+          [[ "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+
+      - name: Download the archive verified by this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact-id }}
+          path: ${{ runner.temp }}/verified-release
+
+      - name: Create GitHub Release with the verified archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/verified-release/$ARCHIVE_NAME"
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$archive" | sha256sum -c -
+
+          # Refuse to adopt any existing Release. A previous failed attempt may have left the tag.
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists. This workflow does not replace or adopt uploaded assets." >&2
+            exit 1
+          fi
+          repo="repos/$GITHUB_REPOSITORY"
+          tag_ref="refs/tags/$RELEASE_TAG"
+          refs="$(gh api "$repo/git/matching-refs/tags/$RELEASE_TAG")"
+          tag_exists="$(jq -r --arg ref "$tag_ref" 'any(.[]; .ref == $ref)' <<< "$refs")"
+          if [[ "$tag_exists" == true ]]; then
+            tag_commit="$(gh api "$repo/commits/$tag_ref" --jq .sha)"
+            if [[ "$tag_commit" != "$RELEASE_SHA" ]]; then
+              echo "Tag $RELEASE_TAG does not point at the main commit verified by this run." >&2
+              exit 1
+            fi
+          else
+            gh api --method POST "$repo/git/refs" --raw-field "ref=$tag_ref" \
+              --raw-field "sha=$RELEASE_SHA" >/dev/null
+          fi
+
+          gh release create "$RELEASE_TAG" "$archive" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "dsh-plantuml $RELEASE_TAG" --generate-notes
 
   publish:
-    needs: verify
-    # Manual retries are allowed only from main; release events use GitHub's published release.
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: [verify, github-release]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
     env:
-      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      ARCHIVE_NAME: ${{ needs.verify.outputs.archive-name }}
+      ARCHIVE_SHA256: ${{ needs.verify.outputs.archive-sha256 }}
       GH_TOKEN: ${{ github.token }}
 
     steps:
@@ -41,41 +110,19 @@ jobs:
       - name: Install npm CLI with trusted publishing support
         run: npm install --global npm@11.5.1
 
-      - name: Download and validate the published Release asset
+      - name: Download the Release asset and require the verified digest
         id: asset
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "Refusing non-stable or malformed release tag: $RELEASE_TAG" >&2
-            exit 1
-          fi
+          [[ "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
           version="${RELEASE_TAG#v}"
-          asset="dsh-plantuml-${version}.tgz"
-
-          release_json="$RUNNER_TEMP/release.json"
-          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" > "$release_json"
-          RELEASE_JSON="$release_json" EXPECTED_TAG="$RELEASE_TAG" node --input-type=module -e '
-            import fs from "node:fs";
-            const release = JSON.parse(fs.readFileSync(process.env.RELEASE_JSON, "utf8"));
-            if (release.tag_name !== process.env.EXPECTED_TAG || release.draft || release.prerelease) {
-              throw new Error("The selected tag is not a published stable GitHub Release.");
-            }
-          '
-
           release_dir="$RUNNER_TEMP/release"
           mkdir -p "$release_dir"
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$release_dir"
-          archive="$release_dir/$asset"
-          test -s "$archive"
-          tar -xOzf "$archive" package/package.json > "$RUNNER_TEMP/package.json"
-          PACKAGE_MANIFEST="$RUNNER_TEMP/package.json" EXPECTED_VERSION="$version" node --input-type=module -e '
-            import fs from "node:fs";
-            const manifest = JSON.parse(fs.readFileSync(process.env.PACKAGE_MANIFEST, "utf8"));
-            if (manifest.name !== "@tanhonn/dsh-plantuml" || manifest.version !== process.env.EXPECTED_VERSION) {
-              throw new Error(`Release asset contains ${manifest.name}@${manifest.version}; expected @tanhonn/dsh-plantuml@${process.env.EXPECTED_VERSION}.`);
-            }
-          '
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$ARCHIVE_NAME" --dir "$release_dir"
+          archive="$release_dir/$ARCHIVE_NAME"
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$archive" | sha256sum -c -
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -94,13 +141,21 @@ jobs:
             process.stdout.write(createHash("sha512").update(fs.readFileSync(process.env.ARCHIVE)).digest("base64"));
           ')"
 
-          status="$(curl --silent --show-error --location --output "$metadata" --write-out '%{http_code}' "$registry_url")"
-          if [[ "$status" == 200 ]]; then
-            published_integrity="$(METADATA="$metadata" node --input-type=module -e '
+          registry_status() {
+            curl --silent --show-error --location --connect-timeout 5 --max-time 10 \
+              --output "$metadata" --write-out '%{http_code}' "$registry_url"
+          }
+          registry_integrity() {
+            METADATA="$metadata" node --input-type=module -e '
               import fs from "node:fs";
               const version = JSON.parse(fs.readFileSync(process.env.METADATA, "utf8"));
               process.stdout.write(version.dist?.integrity ?? "");
-            ')"
+            '
+          }
+
+          status="$(registry_status)"
+          if [[ "$status" == 200 ]]; then
+            published_integrity="$(registry_integrity)"
             if [[ "$published_integrity" != "$expected_integrity" ]]; then
               echo "npm already has @tanhonn/dsh-plantuml@${VERSION} with a different integrity; refusing to overwrite." >&2
               exit 1
@@ -115,18 +170,86 @@ jobs:
 
           npm publish "$ARCHIVE" --access public
 
-          status="$(curl --silent --show-error --location --output "$metadata" --write-out '%{http_code}' "$registry_url")"
-          if [[ "$status" != 200 ]]; then
-            echo "npm publish returned successfully, but registry verification returned HTTP $status." >&2
+          # Allow up to two minutes for public visibility. Never repeat npm publish here.
+          deadline=$((SECONDS + 120))
+          while true; do
+            if ! status="$(registry_status)"; then
+              echo "npm accepted the publish, but public verification could not reach the registry." >&2
+              exit 1
+            fi
+            case "$status" in
+              200)
+                published_integrity="$(registry_integrity)"
+                if [[ "$published_integrity" != "$expected_integrity" ]]; then
+                  echo "Published npm integrity does not match the GitHub Release asset." >&2
+                  exit 1
+                fi
+                echo "Verified @tanhonn/dsh-plantuml@${VERSION} matches the GitHub Release asset." | tee -a "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              404) ;;
+              *)
+                echo "npm accepted the publish, but public verification returned unexpected HTTP $status." >&2
+                exit 1
+                ;;
+            esac
+            # Leave time for the next 10-second pause and the next request's 10-second timeout.
+            if (( SECONDS + 20 > deadline )); then break; fi
+            sleep 10
+          done
+
+          message="npm accepted @tanhonn/dsh-plantuml@${VERSION}; it is not yet publicly visible. Recheck later with mode=verify-only."
+          echo "::warning::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+
+  verify-publication:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'verify-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Compare public npm metadata with the GitHub Release asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Refusing non-stable or malformed release tag: $RELEASE_TAG" >&2
             exit 1
           fi
-          published_integrity="$(METADATA="$metadata" node --input-type=module -e '
-            import fs from "node:fs";
-            const version = JSON.parse(fs.readFileSync(process.env.METADATA, "utf8"));
-            process.stdout.write(version.dist?.integrity ?? "");
-          ')"
-          if [[ "$published_integrity" != "$expected_integrity" ]]; then
-            echo "Published npm integrity does not match the GitHub Release asset." >&2
+          version="${RELEASE_TAG#v}"
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease \
+            | jq -e --arg tag "$RELEASE_TAG" '.tagName == $tag and .isDraft == false and .isPrerelease == false' >/dev/null; then
+            echo "The selected tag is not a published stable GitHub Release." >&2
             exit 1
           fi
-          echo "Verified @tanhonn/dsh-plantuml@${VERSION} matches the GitHub Release asset."
+          asset="dsh-plantuml-${version}.tgz"
+          archive="$RUNNER_TEMP/$asset"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$RUNNER_TEMP"
+          test -s "$archive"
+          expected_integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          metadata="$RUNNER_TEMP/npm-version.json"
+          status="$(curl --silent --show-error --location --connect-timeout 5 --max-time 10 \
+            --output "$metadata" --write-out '%{http_code}' "https://registry.npmjs.org/%40tanhonn%2Fdsh-plantuml/${version}")"
+          case "$status" in
+            200)
+              published_integrity="$(jq -r '.dist.integrity // empty' "$metadata")"
+              if [[ "$published_integrity" != "$expected_integrity" ]]; then
+                echo "Published npm integrity does not match the GitHub Release asset." >&2
+                exit 1
+              fi
+              echo "Verified @tanhonn/dsh-plantuml@${version} matches the GitHub Release asset." | tee -a "$GITHUB_STEP_SUMMARY"
+              ;;
+            404)
+              message="@tanhonn/dsh-plantuml@${version} is not publicly visible on npm. This run did not publish anything."
+              echo "::warning::$message"
+              echo "$message" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "Unexpected npm registry response: HTTP $status" >&2
+              exit 1
+              ;;
+          esac

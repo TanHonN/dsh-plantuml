@@ -23,10 +23,16 @@ CI 使用固定版本并校验 SHA-256 的 PlantUML JAR，通过 Java 21 分别�
 
 ## 打包
 
-在仓库根目录运行 `npm run pack:local`。命令会先构建客户端，再生成 `dist/dsh-plantuml-<版本>.tgz`，覆盖同版本的本地安装包。
+在仓库根目录运行 `npm run pack:local`。命令会先构建客户端，再生成 `dist/dsh-plantuml-<版本>.tgz`，覆盖同版本的本地安装包。**本地包仅供试装，不得上传为正式 GitHub Release 附件或直接发布到 npm。**
 
 本地验证最终安装包时，先运行 `npm run check`，再运行 `npm run pack:local` 和 `node scripts/check-package.js`。
 
 正式发布前保留真实 DSH 试装：在测试配置中用安装包的绝对路径添加插件，打开「插件 → dsh-plantuml → PlantUML 渲染」，保存所选方式并确认设置页样例能出图；再用 [README 示例](../README.md#安装和配置)确认会话和内建侧栏 Markdown 预览实际渲染。CI 的隔离安装不启动 DSH，不能替代此步骤。
 
-发布到 npm 时，使用有发布权限的 npm 账户运行 `npm publish ./dist/dsh-plantuml-<版本>.tgz --access public`，然后核对 npm 注册表的 `latest` 版本及安装包。
+## 正式发布
+
+1. **确认版本和提交。** 将版本改动合入 `main` 后，在 GitHub 的 **Actions → Release → Run workflow** 中选择 `main`、`publish`，填写与所选提交中包清单一致的 `v<版本>`。不要手工创建 Release 或上传附件。
+2. **构建并验证一次。** [Release 工作流](../.github/workflows/release.yml)复用 [CI 验证](../.github/workflows/verify.yml)，从运行时选定的 `main` 提交执行检查、真实渲染测试和隔离安装；只有检查通过的归档会交给发布任务。
+3. **发布同一份归档。** 工作流核对归档的 SHA-256 后创建 GitHub Release。npm 任务从该 Release 下载附件，只有它与验证阶段的 SHA-256 一致，才使用 npm Trusted Publishing 发布。不接管已有 Release，也不替换已有附件；手工创建 Release 不会触发 npm 发布。
+
+npm 接受发布后，工作流最多等待约两分钟，回查公开版本并比对摘要。若仍返回 `404`，只提示尚未公开可见，不重复发布。稍后在同一工作流选择 `verify-only`，填写已有 Release 的 tag，可只回查摘要，不发布。若 GitHub Release 已成功而 npm 任务确实失败，应重跑原工作流中失败的任务，不要另开一次正式发布。
